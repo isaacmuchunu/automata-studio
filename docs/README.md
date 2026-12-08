@@ -43,6 +43,7 @@ Read Chapter 00 before Chapter 1 if this is your first encounter with automata. 
 
 | Chapter | Guiding question |
 |---|---|
+| [10A · Mathematical logic](mathematical-logic.md) | How do statements and quantifiers describe finite structures? |
 | [11 · Infinite words and LTL](linear-temporal-logic.md) | How do we verify arbitrary future-time temporal formulas? |
 | [12 · Fairness and liveness](fairness-and-liveness.md) | Which infinite executions should be considered? |
 | [13 · Symbolic model checking](symbolic-model-checking.md) | How can Boolean diagrams represent sets of states? |
