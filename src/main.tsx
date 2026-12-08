@@ -6,6 +6,7 @@ import type {Machine,State} from './engine/dfa.js';
 import {NfaWorkbench} from './NfaWorkbench';
 import {RegexWorkbench} from './RegexWorkbench';
 import {ContextWorkbench} from './ContextWorkbench';
+import {ComputationWorkbench} from './ComputationWorkbench';
 import type {NfaMachine} from './engine/nfa.js';
 import './style.css';
 
@@ -14,7 +15,7 @@ type History={past:Machine[];present:Machine;future:Machine[]};
 type Drag={id:string;x:number;y:number;offsetX:number;offsetY:number;pointer:number};
 const pos=(svg:SVGSVGElement,e:PointerEvent)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const matrix=svg.getScreenCTM();return matrix?p.matrixTransform(matrix.inverse()):p;};
 // The DFA editor can also start with a machine produced by subset construction.
-function App({initialMachine=initial,onSwitch,onRegex,onContext}:{initialMachine?:Machine;onSwitch:()=>void;onRegex:()=>void;onContext:()=>void}){
+function App({initialMachine=initial,onSwitch,onRegex,onContext,onCompute}:{initialMachine?:Machine;onSwitch:()=>void;onRegex:()=>void;onContext:()=>void;onCompute:()=>void}){
  const [history,setHistory]=useState<History>({past:[],present:initialMachine,future:[]});
  const m=history.present;
  const [selected,setSelected]=useState(initialMachine.start);
@@ -59,8 +60,8 @@ function App({initialMachine=initial,onSwitch,onRegex,onContext}:{initialMachine
  for(const t of m.transitions){const k=JSON.stringify([t.from,t.to]);const g=groups.get(k)??{from:t.from,to:t.to,symbols:[]};g.symbols.push(t.symbol);groups.set(k,g);}
  return <div className={'app '+(light?'light':'')}>
  <header className="top"><div className="brand"><span className="mark">◈</span><div>Automata Studio<small>FORMAL COMPUTATION LAB</small></div></div><div className="top-actions"><button onClick={()=>upload.current?.click()}>Import</button><input ref={upload} type="file" accept=".json,application/json" hidden onChange={importMachine}/><button onClick={exportMachine}>Export JSON</button><button onClick={()=>setLight(v=>!v)}>{light?'Dark':'Light'} theme</button></div></header>
- <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><div className="nav active-nav"><span>◉</span> Finite automata <b>DFA</b></div><button className="nav switch-nav" onClick={onSwitch}>◉ Nondeterministic <b>NFA</b></button><button className="nav switch-nav" onClick={onRegex}>◉ Regular languages <b>RE</b></button><button className="nav switch-nav" onClick={onContext}>◉ Context-free lab <b>CFG</b></button><div className="section-label">PLANNED MODULES</div>{['Turing machines','Cellular automata','Model checking'].map(x=><div className="nav disabled-nav" key={x}>{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.4</div></aside>
- <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Deterministic finite automaton</span><div className="top-actions"><button onClick={onSwitch}>NFA workbench</button><button onClick={onRegex}>Regex lab</button><button onClick={onContext}>CFG / PDA / Parsing</button></div></div>
+ <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><div className="nav active-nav"><span>◉</span> Finite automata <b>DFA</b></div><button className="nav switch-nav" onClick={onSwitch}>◉ Nondeterministic <b>NFA</b></button><button className="nav switch-nav" onClick={onRegex}>◉ Regular languages <b>RE</b></button><button className="nav switch-nav" onClick={onContext}>◉ Context-free lab <b>CFG</b></button><button className="nav switch-nav" onClick={onCompute}>◉ Computation lab <b>TM</b></button><div className="section-label">PLANNED MODULES</div>{['Neural automata'].map(x=><div className="nav disabled-nav" key={x}>{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.5</div></aside>
+ <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Deterministic finite automaton</span><div className="top-actions"><button onClick={onSwitch}>NFA workbench</button><button onClick={onRegex}>Regex lab</button><button onClick={onContext}>CFG / PDA / Parsing</button><button onClick={onCompute}>TM / CA / CTL</button></div></div>
  <div className="toolbar"><button className="primary" onClick={addState}>+ State</button><button onClick={undo} disabled={!history.past.length}>Undo</button><button onClick={redo} disabled={!history.future.length}>Redo</button><span className="separator"/><button disabled={!!errors.length} onClick={minimizeMachine}>Minimize</button><button disabled={!!errors.length} onClick={()=>{setBaseline(structuredClone(m));setNotice('Comparison baseline saved.');}}>Save baseline</button><button disabled={!baseline||!!errors.length} onClick={compare}>Compare</button><div className="zoom"><button onClick={()=>setZoom(z=>Math.max(.5,z-.25))}>−</button><span>{Math.round(zoom*100)}%</span><button onClick={()=>setZoom(z=>Math.min(2,z+.25))}>+</button></div></div>
  <div className="canvas"><svg ref={svg} viewBox={'0 0 '+width+' '+height} style={{width:zoom*100+'%',minWidth:zoom*width,height:'auto'}} aria-label="Interactive state transition diagram"><defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--edge)"/></marker></defs><rect width={width} height={height} fill="url(#grid)"/>
  {[...groups.values()].map(g=>{const a=shown.find(s=>s.id===g.from)!,b=shown.find(s=>s.id===g.to)!;let d:string,lx:number,ly:number;if(a.id===b.id){d='M '+(a.x-19)+' '+(a.y-24)+' C '+(a.x-85)+' '+(a.y-112)+' '+(a.x+85)+' '+(a.y-112)+' '+(a.x+19)+' '+(a.y-24);lx=a.x;ly=a.y-94;}else{const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,bend=groups.has(JSON.stringify([g.to,g.from]))?55:0;const ax=a.x+ux*32,ay=a.y+uy*32,bx=b.x-ux*35,by=b.y-uy*35,cx=(ax+bx)/2-uy*bend,cy=(ay+by)/2+ux*bend;d='M '+ax+' '+ay+' Q '+cx+' '+cy+' '+bx+' '+by;lx=(ax+2*cx+bx)/4;ly=(ay+2*cy+by)/4-10;}return <g key={JSON.stringify([g.from,g.to])}><path d={d} className="edge" markerEnd="url(#arrow)"/><text className="edge-label" x={lx} y={ly}>{g.symbols.join(', ')}</text></g>;})}
@@ -73,7 +74,7 @@ function App({initialMachine=initial,onSwitch,onRegex,onContext}:{initialMachine
 // Keep both editors mounted while navigating. Only explicit conversion replaces
 // the DFA workspace; its existing machine is not silently overwritten.
 function Studio(){
- const [mode,setMode]=useState<'dfa'|'nfa'|'regex'|'context'>('dfa');
+ const [mode,setMode]=useState<'dfa'|'nfa'|'regex'|'context'|'compute'>('dfa');
  const [dfa,setDfa]=useState<Machine>(initial);
  const [revision,setRevision]=useState(0);
  const [nfa,setNfa]=useState<NfaMachine|undefined>(undefined);
@@ -87,6 +88,6 @@ function Studio(){
   if(!window.confirm('Replace the current NFA workspace? Export your existing NFA first if needed.'))return;
   setNfa(machine);setNfaRevision(v=>v+1);setMode('nfa');
  }
- return <><div hidden={mode!=='dfa'}><App key={revision} initialMachine={dfa} onSwitch={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')}/></div><div hidden={mode!=='nfa'}><NfaWorkbench key={nfaRevision} initialMachine={nfa} onSwitch={()=>setMode('dfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onConvert={openConverted}/></div><div hidden={mode!=='regex'}><RegexWorkbench onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} openDfa={openConverted} openNfa={openNfa} onContext={()=>setMode('context')}/></div><div hidden={mode!=='context'}><ContextWorkbench onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')}/></div></>;
+ return <><div hidden={mode!=='dfa'}><App key={revision} initialMachine={dfa} onSwitch={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='nfa'}><NfaWorkbench key={nfaRevision} initialMachine={nfa} onSwitch={()=>setMode('dfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')} onConvert={openConverted}/></div><div hidden={mode!=='regex'}><RegexWorkbench onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} openDfa={openConverted} openNfa={openNfa} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='context'}><ContextWorkbench onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='compute'}><ComputationWorkbench onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')}/></div></>;
 }
 const root=document.getElementById('root');if(!root)throw Error('Missing application root');createRoot(root).render(<Studio/>);
