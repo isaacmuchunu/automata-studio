@@ -78,3 +78,7 @@ The [technical index](README.md) is the entry point. Each chapter links to relat
 ## 6. Companion textbook
 
 The [contents](README.md) link the chapters in a progressive teaching order. The [KaTeX publishing script](../scripts/build-docs.mjs) renders local HTML and math assets; the source remains standard Markdown. The [browser scenarios](browser-testing.md) include a rendered-mathematics check.
+
+## 7. Formal methods subsystem
+
+The [formal methods workbench](../src/FormalMethodsWorkbench.tsx) shares the trace playback controls. Independent engines implement [predicate and Büchi foundations](../src/engine/formal-foundations.js), [LTL tableau and fairness](../src/engine/ltl.js), [symbolic CTL, SAT and rankings](../src/engine/reasoning.js), and [difference logic and cycles](../src/engine/theory.js). The [Lean workspace](../proofs/AutomataProofs.lean) is a separate proof-checking target; it does not run in the browser. See [the new textbook chapters](README.md) and [verification plan](verification-plan.md) for scope and evidence.
