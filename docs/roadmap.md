@@ -11,7 +11,7 @@
 | v0.3 | Regex, Thompson, Boolean algebra, GNFA | Implemented; [regular languages](regular-languages.md) |
 | v0.4 | CFG, PDA, Earley/CYK, LL/LR family | Implemented with explicit bounds; [context-free computation](context-free.md) |
 | v0.5 | Multi-tape TM, elementary/Life-like CA, CTL and LTL patterns | Implemented as browser development preview; [TM](turing-machines.md), [CA](cellular-automata.md), [verification](formal-verification.md) |
-| Future | Neural automata, optimization, native Rust and Tauri | Not implemented |
+| v0.6 | Exact and differentiable inference, partial Rust port, Tauri host, browser test suite and textbook | Implemented foundations; verify CI and platform artifacts; [learning](neural-automata.md), [native](native-engine.md), [desktop](desktop.md), [browser testing](browser-testing.md) |
 
 These are feature milestones, not claims of complete theoretical coverage or production certification.
 
@@ -64,16 +64,20 @@ These are feature milestones, not claims of complete theoretical coverage or pro
 
 ### 3.2 Neural automata
 
-Design a reproducible CPU-first laboratory for learning deterministic automata from membership/equivalence queries, extracting automata from sequential models and comparing learned languages. Define reference baselines, datasets, train/test partitions and exact language-equivalence checks where possible. Do not represent finite-sample accuracy as equivalence.
+The CPU-first learner now supports L-star and differentiable stochastic automata with held-out length partitions, gradient checks and exact extracted-DFA equivalence. Remaining work includes external query teachers, pretrained recurrent-network extraction, additional baselines and measured multi-seed benchmarks.
 
 ### 3.3 Native migration
 
-Retain the JavaScript engines as reference implementations until Rust parity is established. Specify serialized contracts, golden fixtures and differential tests, port independently testable engines, then add Tauri IPC with narrowly scoped commands. Validate desktop packaging on Windows, Linux and macOS before claiming platform support.
+The Rust workspace and Tauri host now exist, with finite-state and cellular kernels and a differential test driver. Port the remaining computational domains, integrate native execution into regular workbenches, and validate actual installed desktop runtimes before claiming platform support.
 
 ### 3.4 Release readiness
 
-Add automated browser tests for editing and navigation, accessibility checks, performance profiles on representative hardware, reproducible dependency installation, a release checklist and versioned migration tests. Do not publish a production-ready claim until acceptance criteria are measured.
+The Playwright suite defines cross-browser workflow and textbook checks. Expand mobile/accessibility coverage, collect actual performance profiles, lock dependency resolution, add a release checklist and versioned migration tests. Do not publish a production-ready claim until acceptance criteria are measured.
 
 ## 4. Documentation maintenance
 
 Update chapter semantics, source links, correctness arguments, bounds and tests in the same development cycle as code. Keep implementation status and future plans separate. Record actual evidence in the [verification plan](verification-plan.md); update the [architecture](architecture.md) if module contracts change.
+
+### 3.5 Textbook editorial standard
+
+Use KaTeX-compatible LaTeX math in Markdown, introduce symbols before using them, and teach through narrative, worked examples, exercises, algorithmic reasoning and explicit limitations. Keep chapter navigation and source references current.
