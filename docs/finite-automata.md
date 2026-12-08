@@ -1,6 +1,8 @@
 # 01 · Finite automata: computation with finite memory
 
-[Contents](README.md) · Next: [Regular languages](regular-languages.md)
+[Contents](README.md) · Previous: [Introduction to automata theory](introduction-to-automata.md) · Next: [Regular languages](regular-languages.md)
+
+If states, transitions, alphabets, acceptance or the five-tuple notation are new to you, complete the six [foundational lessons](introduction-to-automata.md) first. This chapter extends those ideas to nondeterminism, conversion, minimization and language equivalence.
 
 ## 1.1 Why state matters
 
