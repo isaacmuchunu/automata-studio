@@ -1,5 +1,7 @@
 # Regular language laboratory — design and correctness notes
 
+[Documentation index](README.md) · Previous: [Finite automata](finite-automata.md) · Next: [Context-free computation](context-free.md) · [Architecture](architecture.md)
+
 ## Syntax and semantics
 
 The alphabet consists of Unicode code points. The grammar (postfix binds tighter
@@ -82,3 +84,7 @@ identities for all 4,096 ordered pairs of such DFAs, extended alphabets,
 epsilon cycles, and resource-limit behavior. Finite test sets are regression
 evidence, not a machine-checked proof of correctness. The invariants above
 provide the correctness arguments; no formal verification claim is made.
+
+## Source and verification links
+
+[Regex engine](../src/engine/regex.js) · [Language algebra](../src/engine/language.js) · [Workbench](../src/RegexWorkbench.tsx) · [Regex tests](../tests/regex.test.js) · [Algebra tests](../tests/language.test.js) · [Verification plan](verification-plan.md) · [Roadmap](roadmap.md)
