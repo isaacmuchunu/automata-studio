@@ -34,9 +34,11 @@ function Tape({cells,head,blank}:{cells:[number,string][];head:number;blank:stri
 function ModelGraph({model,result}:{model:Model;result:Verification|null}){
  const n=model.states.length;if(n>36)return <p className="muted">Graph visualization capped at 36 states; model checking still supports larger systems.</p>;
  const nodes=model.states.map((s,i)=>({id:s.id,x:230+160*Math.cos(2*Math.PI*i/n-Math.PI/2),y:215+160*Math.sin(2*Math.PI*i/n-Math.PI/2)}));
+ // Draw implicit stutter edges explicitly so a deadlock lasso remains visible.
+ const edges=[...model.transitions,...model.states.filter(s=>!model.transitions.some(t=>t.from===s.id)).map(s=>({from:s.id,to:s.id}))];
  const trace=result?.certificate?.path??[],pairs=new Set(trace.slice(1).map((s,i)=>JSON.stringify([trace[i],s]))),sat=new Set(result?.satisfying??[]);
  return <div className="formal-scroll"><svg viewBox="0 0 460 430" width="460" height="430" aria-label="Finite transition system and highlighted certificate"><defs><marker id="verify-arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--edge)"/></marker></defs>
- {model.transitions.map((t,i)=>{const a=nodes.find(n=>n.id===t.from)!,b=nodes.find(n=>n.id===t.to)!;const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;const d=a.id===b.id?'M '+(a.x-14)+' '+(a.y-20)+' C '+(a.x-62)+' '+(a.y-75)+' '+(a.x+62)+' '+(a.y-75)+' '+(a.x+14)+' '+(a.y-20):'M '+(a.x+ux*25)+' '+(a.y+uy*25)+' Q '+((a.x+b.x)/2-uy*24)+' '+((a.y+b.y)/2+ux*24)+' '+(b.x-ux*27)+' '+(b.y-uy*27);return <path key={i} d={d} className={'edge '+(pairs.has(JSON.stringify([t.from,t.to]))?'certificate-edge':'')} markerEnd="url(#verify-arrow)"/>;})}
+ {edges.map((t,i)=>{const a=nodes.find(n=>n.id===t.from)!,b=nodes.find(n=>n.id===t.to)!;const dx=b.x-a.x,dy=b.y-a.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;const d=a.id===b.id?'M '+(a.x-14)+' '+(a.y-20)+' C '+(a.x-62)+' '+(a.y-75)+' '+(a.x+62)+' '+(a.y-75)+' '+(a.x+14)+' '+(a.y-20):'M '+(a.x+ux*25)+' '+(a.y+uy*25)+' Q '+((a.x+b.x)/2-uy*24)+' '+((a.y+b.y)/2+ux*24)+' '+(b.x-ux*27)+' '+(b.y-uy*27);return <path key={i} d={d} className={'edge '+(pairs.has(JSON.stringify([t.from,t.to]))?'certificate-edge ':'')+(i>=model.transitions.length?'epsilon-edge':'')} markerEnd="url(#verify-arrow)"/>;})}
  {nodes.map(n=><g key={n.id} className={'state '+(sat.has(n.id)?'current':'')} transform={'translate('+n.x+' '+n.y+')'}>{model.initial.includes(n.id)&&<path d="M-47 0H-26" className="edge" markerEnd="url(#verify-arrow)"/>}<circle r="24"/><text textAnchor="middle" y="4"><title>{n.id}</title>{n.id.slice(0,8)}</text></g>)}</svg></div>;
 }
 function lifeSeed(){const g=Array.from({length:32},()=>Array(48).fill(0));[[14,23],[15,24],[16,22],[16,23],[16,24]].forEach(([y,x])=>g[y][x]=1);return g;}
@@ -46,7 +48,7 @@ export function ComputationWorkbench({onDfa,onNfa,onRegex,onContext}:Props){
  const [tmSource,setTmSource]=useState(pretty(unary)),[word,setWord]=useState('["1","1","1"]'),[tmResult,setTmResult]=useState<TmResult|null>(null),[tmStep,setTmStep]=useState(0),[tmBudget,setTmBudget]=useState(200);
  const [enumerated,setEnumerated]=useState<ReturnType<typeof enumerateTm>|null>(null);
  const [caMode,setCaMode]=useState<'elementary'|'life'>('elementary'),[rule,setRule]=useState(30),[lifeRule,setLifeRule]=useState('B3/S23'),[boundary,setBoundary]=useState<Boundary>('fixed'),[generations,setGenerations]=useState(80),[seed,setSeed]=useState(42);
- const [row,setRow]=useState(()=>Array.from({length:129},(_,i)=>i===64?1:0)),[grid,setGrid]=useState(lifeSeed);
+ const [row,setRow]=useState<number[]>(()=>Array.from({length:129},(_,i)=>i===64?1:0)),[grid,setGrid]=useState(lifeSeed);
  const [caRun,setCaRun]=useState<ReturnType<typeof lifeHistory>|null>(null),[rows,setRows]=useState<number[][]|null>(null),[generation,setGeneration]=useState(0),[playing,setPlaying]=useState(false);
  const [modelSource,setModelSource]=useState(pretty(modelExample)),[formulaSource,setFormulaSource]=useState(pretty(formulaExamples['Safety: AG safe'])),[logic,setLogic]=useState<'CTL'|'G'|'F'|'GF'|'FG'>('CTL'),[verification,setVerification]=useState<Verification|null>(null);
  const model=useMemo(()=>{try{return readModel(modelSource);}catch{return null;}},[modelSource]);
