@@ -55,13 +55,13 @@ $$
 \delta:Q\times(\Sigma\cup\{\varepsilon\})\to 2^Q.
 $$
 
-An epsilon edge changes state without consuming a symbol. Define $\operatorname{cl}(S)$ to be every state reachable from $S$ along zero or more epsilon edges. The implementation uses a visited set, so even a cycle of epsilon transitions terminates.
+An epsilon edge changes state without consuming a symbol. Define $\mathrm{cl}(S)$ to be every state reachable from $S$ along zero or more epsilon edges. The implementation uses a visited set, so even a cycle of epsilon transitions terminates.
 
 For an input $a_1\cdots a_n$, the active sets evolve as
 
 $$
-S_0=\operatorname{cl}(\{q_0\}),\qquad
-S_{i+1}=\operatorname{cl}\left(\bigcup_{q\in S_i}\delta(q,a_{i+1})\right).
+S_0=\mathrm{cl}(\{q_0\}),\qquad
+S_{i+1}=\mathrm{cl}\left(\bigcup_{q\in S_i}\delta(q,a_{i+1})\right).
 $$
 
 An induction on the consumed prefix shows that $S_i$ contains exactly the states reachable after that prefix. The acceptance test is $S_n\cap F\ne\varnothing$.
