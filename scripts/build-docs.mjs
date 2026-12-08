@@ -9,11 +9,17 @@ import katex from 'katex';
 const root='docs',out='public/manual';
 mkdirSync(out,{recursive:true});
 const order=['README.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','architecture.md','roadmap.md','verification-plan.md'];
-const files=order.filter(name=>readdirSync(root).includes(name));
+const actual=readdirSync(root).filter(name=>name.endsWith('.md'));
+const files=order.filter(name=>actual.includes(name));
+if(actual.some(name=>!files.includes(name)))throw Error('Add every Markdown chapter to the textbook order.');
 const title=name=>readFileSync(join(root,name),'utf8').split('\n').find(x=>x.startsWith('# '))?.slice(2)??name;
 const url=name=>name==='README.md'?'index.html':name.replace(/\.md$/,'.html');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const md=new MarkdownIt({html:false,linkify:true,typographer:true}).use(texmath,{engine:katex,delimiters:'dollars',katexOptions:{throwOnError:true,trust:false,strict:'error'}});
+let mathCount=0,mathErrors=[];
+// Some math plugins catch parse errors internally. Record them at the renderer
+// boundary as well, so a malformed equation fails the publication build.
+const mathEngine={renderToString(tex,options){try{const html=katex.renderToString(tex,options);mathCount++;return html;}catch(e){mathErrors.push(String(e));throw e;}}};
+const md=new MarkdownIt({html:false,linkify:true,typographer:true}).use(texmath,{engine:mathEngine,delimiters:'dollars',katexOptions:{throwOnError:true,trust:false,strict:'error'}});
 const original=md.renderer.rules.link_open??((tokens,i,options,env,self)=>self.renderToken(tokens,i,options));
 md.renderer.rules.link_open=(tokens,i,options,env,self)=>{
  const a=tokens[i],href=a.attrGet('href')??'';
@@ -33,7 +39,11 @@ md.core.ruler.push('chapter_anchors',state=>{
  }
 });
 for(const [i,file] of files.entries()){
+ mathCount=0;mathErrors=[];
  const source=readFileSync(join(root,file),'utf8'),body=md.render(source,{file});
+ if(mathErrors.length)throw Error('Invalid KaTeX in '+file+': '+mathErrors.join('; '));
+ if(/\$\$/.test(source)&&!mathCount)throw Error('Display math did not render in '+file);
+ console.log(file+': '+mathCount+' rendered equations');
  if(/class=["'][^"']*katex-error/.test(body)||/<eq[^>]*>[^<]*ParseError/.test(body))throw Error('Invalid KaTeX in '+file);
  const nav=files.map(f=>'<a '+(f===file?'aria-current="page" ':'')+'href="'+url(f)+'">'+esc(title(f))+'</a>').join('');
  const prev=i>0?'<a href="'+url(files[i-1])+'">← '+esc(title(files[i-1]))+'</a>':'';
