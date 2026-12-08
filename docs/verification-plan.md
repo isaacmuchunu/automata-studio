@@ -1,0 +1,66 @@
+# Verification, testing and reproducibility
+
+[Documentation index](README.md) · [Roadmap](roadmap.md) · [Architecture](architecture.md)
+
+## 1. Verification philosophy
+
+Separate mathematical specifications, informal correctness arguments, executable regression evidence and machine-checked proofs. A large assertion count is not a proof or a coverage metric. Exhaustive tests over small finite domains establish the tested cases only. The application is a development preview.
+
+## 2. Reproduce locally
+
+Prerequisites: Node.js 20+ (22 recommended), npm and Git.
+
+```sh
+git clone https://github.com/isaacmuchunu/automata-studio.git
+cd automata-studio
+npm install
+npm test
+npm run build
+npm run dev
+```
+
+The algorithm tests use Node's built-in test runner and deterministic enumeration. CI runs installation, tests and TypeScript/Vite production build. See [workflow](../.github/workflows/ci.yml) and [Actions history](https://github.com/isaacmuchunu/automata-studio/actions). CI is a build/test gate, not browser end-to-end evidence.
+
+## 3. Test matrix
+
+| Suite | Verification design | Source |
+|---|---|---|
+| DFA | Exhaustive 64 two-state complete binary machines; trace and minimal language preservation | [dfa.test.js](../tests/dfa.test.js) |
+| NFA | 1,024 two-state epsilon-NFAs over one symbol; bounded subset construction and membership preservation | [nfa.test.js](../tests/nfa.test.js) |
+| Regex | Independent AST denotation, Thompson comparison, GNFA round trips and malformed expressions | [regex.test.js](../tests/regex.test.js) |
+| Language algebra | 4,096 ordered pairs of small DFAs, Boolean identities, different alphabets | [language.test.js](../tests/language.test.js) |
+| CFG/PDA/parsing | Cross-model agreement, normal form shape, tree yield, conflict families and resource limits | [context-free.test.js](../tests/context-free.test.js) |
+| Computability | Unary increment, two-tape copying, recurrence and bounded enumeration; elementary CA truth tables; CTL bit-mask oracle and certificates | [computability.test.js](../tests/computability.test.js) |
+
+The v0.5 computability suite passed 10,303 local assertions at initial integration. Re-run the suite for the current revision rather than treating historical counts as a quality score.
+
+## 4. Outcome contracts
+
+- Invalid model/input: schema or alphabet violation.
+- Rejected: the implemented recognition procedure establishes nonmembership under its semantics.
+- Limit: incomplete bounded computation; not proof of rejection.
+- Loop: exact deterministic TM configuration recurrence.
+- Conflict: deterministic parser table contains competing actions; not proof of nonmembership.
+- Property violated: a valid finite model fails a temporal formula under the documented deadlock and fairness conventions.
+
+## 5. Planned verification increments
+
+### 5.1 Algorithm correctness
+
+Expand independent oracles, randomized reproducible grammars and machines, malformed-input tests, metamorphic relations, witness validators and budget boundaries. Compare Rust ports against the reference JavaScript implementation.
+
+### 5.2 Performance
+
+Record environment, input size, rule/model parameters, number of iterations, elapsed time and peak memory. Separate computational cost from rendering cost. Provide machine-readable benchmark output, fixed seeds and regression thresholds. Do not invent measurements.
+
+### 5.3 Interface
+
+Exercise navigation, state editing, import/export, keyboard controls, generated machine handoff, parser and temporal witness visualization and reset behavior in automated browser tests. Verify mobile layouts and accessibility. These tests are not yet implemented.
+
+### 5.4 Release gate
+
+Require green CI at the target commit, reproducible install, no unresolved critical defects, updated technical chapters and explicit limitations. Native releases additionally require platform-specific build and smoke tests.
+
+## 6. Research boundaries
+
+The current implementation has no machine-checked correctness proofs. The Turing halting problem remains undecidable; bounded searches are not general deciders. CTL checking is exact for the explicit finite model under stated semantics, but full LTL and fairness are outside the implemented fragment. The documentation chapters provide the mathematical assumptions needed to interpret results.
