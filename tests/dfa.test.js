@@ -1,0 +1,12 @@
+import * as engine from '../src/engine/dfa.js';
+import {test} from 'node:test';
+function testEngine(e){
+ const state=(id,accepting)=>({id,label:id,accepting,x:0,y:0});
+ const machine={alphabet:["0","1"],states:[state("a",true),state("b",false),state("c",true),state("d",false)],start:"a",transitions:[["a","0","c"],["a","1","b"],["b","0","b"],["b","1","a"],["c","0","a"],["c","1","b"],["d","0","d"],["d","1","d"]].map(([from,symbol,to])=>({from,symbol,to}))};
+ let count=0;const check=(condition,label)=>{if(!condition)throw Error("FAIL: "+label);count++;};
+ check(e.validate(machine).length===0,"valid DFA");check(e.run(machine,"").status==="accepted","epsilon");check(e.run(machine,"101").status==="accepted","even parity");check(e.run(machine,"10").status==="rejected","odd parity");check(e.run(machine,"2").status==="invalid-input","invalid symbol");check(e.run(machine,"10").trace.join(",")==="a,b,b","trace");check(e.reachable(machine).length===3,"unreachable");const min=e.minimize(machine);check(min.states.length===2,"minimization");check(e.equivalent(machine,min).equivalent,"min equivalent");const flipped={...machine,states:machine.states.map(s=>({...s,accepting:!s.accepting}))};check(e.equivalent(machine,flipped).witness==="","epsilon witness");const other={...machine,states:machine.states.map(s=>({...s,accepting:true}))};check(e.equivalent(machine,other).witness==="1","shortest witness");check(e.validate({...machine,transitions:machine.transitions.slice(1)}).length>0,"missing");check(e.validate({...machine,transitions:[...machine.transitions,machine.transitions[0]]}).length>0,"duplicate");
+ const unary={alphabet:["0"],states:[state("z",true)],start:"z",transitions:[{from:"z",symbol:"0",to:"z"}]};check(e.equivalent(machine,unary).witness==="11","different alphabet");check(e.validate(null).length>0,"invalid structure");
+ for(let mask=0;mask<4;mask++)for(let code=0;code<16;code++){let x=code;const m={alphabet:["0","1"],states:[state("0",!!(mask&1)),state("1",!!(mask&2))],start:"0",transitions:[]};for(const from of ["0","1"])for(const symbol of m.alphabet){m.transitions.push({from,symbol,to:String(x%2)});x=Math.floor(x/2);}const n=e.minimize(m);check(e.equivalent(m,n).equivalent,"exhaustive two-state equivalence");for(const w of ["","0","1","00","01","10","11","0101","1111"])check(e.run(m,w).status===e.run(n,w).status,"language preservation");}
+ return count;
+}
+test('DFA algorithms and exhaustive two-state language preservation',()=>{console.log(`${testEngine(engine)} assertions passed`);});
