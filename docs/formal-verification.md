@@ -21,7 +21,7 @@ where S is a set of states, I a nonempty initial set, $R\subseteq S\times S$ the
 The model satisfies a state formula $\varphi$ if every initial state satisfies it:
 
 $$
-K\models\varphi\iff I\subseteq\operatorname{Sat}(\varphi).
+K\models\varphi\iff I\subseteq\mathrm{Sat}(\varphi).
 $$
 
 ### 6.2.1 Branching time
@@ -49,20 +49,20 @@ The property EF grant holds from idle because a successful path exists. AF grant
 
 ## 6.3 Fixed points as algorithms
 
-Let $\operatorname{Pre}_E(X)$ be the states with at least one successor in X, and $\operatorname{Pre}_A(X)$ the states whose successors all belong to X. Compute existential until as a least fixed point:
+Let $\mathrm{Pre}_E(X)$ be the states with at least one successor in X, and $\mathrm{Pre}_A(X)$ the states whose successors all belong to X. Compute existential until as a least fixed point:
 
 $$
-\operatorname{Sat}(E[p\,U\,q])=
-\mu X.\bigl(Q\cup(P\cap\operatorname{Pre}_E(X))\bigr),
+\mathrm{Sat}(E[p\,U\,q])=
+\mu X.\bigl(Q\cup(P\cap\mathrm{Pre}_E(X))\bigr),
 $$
 
-where P and Q are the satisfaction sets of p and q. Start with Q; repeatedly add states satisfying p that can reach a winning successor in one step. The process stops because the state space is finite. For universal until, substitute $\operatorname{Pre}_A$; the implementation counts remaining nonwinning successors.
+where P and Q are the satisfaction sets of p and q. Start with Q; repeatedly add states satisfying p that can reach a winning successor in one step. The process stops because the state space is finite. For universal until, substitute $\mathrm{Pre}_A$; the implementation counts remaining nonwinning successors.
 
 For existential always, use a greatest fixed point:
 
 $$
-\operatorname{Sat}(EG\,p)=
-\nu X.\bigl(P\cap\operatorname{Pre}_E(X)\bigr).
+\mathrm{Sat}(EG\,p)=
+\nu X.\bigl(P\cap\mathrm{Pre}_E(X)\bigr).
 $$
 
 Begin with P and remove states that lack a successor within the current set. The survivors can remain in P indefinitely. Universal always follows from the duality
