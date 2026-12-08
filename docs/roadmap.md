@@ -13,6 +13,8 @@
 | v0.5 | Multi-tape TM, elementary/Life-like CA, CTL and LTL patterns | Implemented as browser development preview; [TM](turing-machines.md), [CA](cellular-automata.md), [verification](formal-verification.md) |
 | v0.6 | Exact and differentiable inference, partial Rust port, Tauri host, browser test suite and textbook | Implemented foundations; verify CI and platform artifacts; [learning](neural-automata.md), [native](native-engine.md), [desktop](desktop.md), [browser testing](browser-testing.md) |
 
+| v0.7 | Full future-time LTL, fairness, symbolic CTL, DPLL, integer difference logic, finite termination certificates, Lean abstract proofs | [Formal methods](linear-temporal-logic.md); initial proof CI passed; integration verification separate |
+
 These are feature milestones, not claims of complete theoretical coverage or production certification.
 
 ## 2. Acceptance criteria by laboratory
@@ -49,7 +51,7 @@ These are feature milestones, not claims of complete theoretical coverage or pro
 
 - Define totalized Kripke semantics and retain original deadlock information.
 - Evaluate all supported CTL operators exactly within model bounds.
-- Support selected universal LTL patterns; label the fragment explicitly.
+- Support full future-time LTL with generalized Büchi product emptiness and explicit fairness; report limits and vacuity.
 - Validate finite and lasso witness edges; preserve satisfying state sets.
 
 ## 3. Remaining development plan
@@ -60,7 +62,9 @@ These are feature milestones, not claims of complete theoretical coverage or pro
 - PDA-to-CFG conversion, generalized parsing and shared packed parse forests.
 - Explicit encoded universal TM and unbounded dovetailing enumerator design.
 - Multistate and higher-radius cellular rules, spatial metrics and performance benchmarks.
-- Full LTL with Büchi emptiness, fairness, SCC-based optimization and proof trees.
+- Extend LTL fairness to CTL where appropriate; expose standalone omega-automata editing, compact symbolic program inputs, full CTL-star and branching proof trees.
+- Add finite-domain predicate logic, SAT-based bounded model checking, general SMT, abstract interpretation, invariant and lexicographic ranking synthesis.
+- Extend Lean proofs to determinization, Thompson compilation, minimization minimality, parsing, BDD and LTL correctness; prove refinement to executable implementations.
 
 ### 3.2 Neural automata
 
