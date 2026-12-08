@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc --noEmit && vite build && npm run docs:build",
+    "dev": "npm run docs:build && vite",
+    "build": "npm run docs:build && tsc --noEmit && vite build",
     "test": "node --test tests/*.test.js",
     "preview": "vite preview",
     "docs:build": "node scripts/build-docs.mjs",
