@@ -76,3 +76,14 @@ test('DFA animation exposes current state, edge and input position',async({page}
  await app.getByRole('button',{name:'Reset',exact:true}).click();
  await expect(app.locator('.state.current')).toHaveCount(0);
 });
+
+test('fairness removes starvation counterexample and ranking certifies finite termination',async({page})=>{
+ await page.goto('/');await page.getByRole('button',{name:'Formal methods laboratory',exact:true}).click();
+ const app=current(page);await app.getByRole('button',{name:'Check LTL property'}).click();
+ await expect(app.getByRole('heading',{name:'VIOLATED',exact:true})).toBeVisible();
+ await expect(app.getByText('Independent lasso evaluator: property is false on this execution')).toBeVisible();
+ await app.getByRole('button',{name:'Justice example'}).click();await app.getByRole('button',{name:'Check LTL property'}).click();
+ await expect(app.getByRole('heading',{name:'HOLDS',exact:true})).toBeVisible();
+ await app.getByRole('button',{name:'Termination certificates',exact:true}).click();await app.getByRole('button',{name:'Check ranking certificate'}).click();
+ await expect(app.getByText(/proved-termination/)).toBeVisible();
+});
