@@ -43,6 +43,10 @@ The v0.5 computability suite passed 10,303 local assertions at initial integrati
 | [Browser scenarios](../e2e/studio.spec.mjs) | Chromium, Firefox and WebKit workflows, including real KaTeX markup; run npm run test:e2e |
 | [Desktop workflow](../.github/workflows/desktop.yml) | Platform-specific build jobs; inspect artifact and runtime status separately |
 
+## 3.2 Formal methods verification
+
+The [formal methods suite](../tests/formal-methods.test.js) passed 10,686 equality assertions in the execution sandbox, comparing symbolic CTL with explicit CTL on exhaustive two-state models, checking LTL against shared CTL fragments, independently evaluating counterexamples and comparing SAT outcomes with truth tables. The [theory tests](../tests/theory.test.js) cover integer difference logic and concrete cycle certificates. Run npm test for the current commit. Run lake build and inspect [Lean CI](https://github.com/isaacmuchunu/automata-studio/actions/workflows/proofs.yml) for kernel-checked abstract theorems. Browser and full integration results must be checked separately.
+
 ## 4. Outcome contracts
 
 - Invalid model/input: schema or alphabet violation.
@@ -72,7 +76,7 @@ Require green CI at the target commit, reproducible install, no unresolved criti
 
 ## 6. Research boundaries
 
-The current implementation has no machine-checked correctness proofs. The Turing halting problem remains undecidable; bounded searches are not general deciders. CTL checking is exact for the explicit finite model under stated semantics, but full LTL and fairness are outside the implemented fragment. The documentation chapters provide the mathematical assumptions needed to interpret results.
+The v0.7 [Lean proof workspace](mechanized-correctness.md) contains six machine-checked theorems about abstract word semantics, acceptance-preserving morphisms and ranking termination. The corrected proof-check CI build passed. Concrete JavaScript/Rust implementation refinement and minimality proofs are not yet established. The Turing halting problem remains undecidable; bounded searches are not general deciders. [Full future-time LTL](linear-temporal-logic.md), [LTL fairness](fairness-and-liveness.md) and [symbolic CTL](symbolic-model-checking.md) are implemented for supplied finite models within explicit computational bounds. Fairness-aware CTL, compact symbolic program input and unrestricted SMT remain outside the implemented scope.
 
 ## 7. Documentation checks
 
