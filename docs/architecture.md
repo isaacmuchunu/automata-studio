@@ -4,13 +4,16 @@
 
 ## 1. Purpose and system boundaries
 
-Automata Studio is an offline-capable browser laboratory for formal languages, general computation, discrete dynamics and finite-state verification. The current preview is React and TypeScript with JavaScript reference engines. Rust and Tauri are planned native components, not implemented dependencies.
+Automata Studio is an offline-capable browser laboratory for formal languages, general computation, discrete dynamics and finite-state verification. The current preview is React and TypeScript with JavaScript reference engines. A separate Rust workspace implements selected finite-state and cellular kernels; a Tauri 2 host exposes a narrow native IPC command. Other engines still use JavaScript.
 
 ## 2. Layered design
 
 ```mermaid
 flowchart TD
     UI[React laboratory views] --> API[Typed engine contracts]
+    UI --> IPC[Tauri native bridge]
+    IPC --> RUST[Rust computational kernels]
+    BOOK[Markdown source] --> HTML[Offline KaTeX textbook]
     API --> FA[DFA and NFA]
     API --> RE[Regex and language algebra]
     API --> CFG[CFG PDA and parsers]
@@ -40,6 +43,7 @@ The workbench uses React state for editable models, independent execution snapsh
 | Context-free | [cfg.js](../src/engine/cfg.js), [pda.js](../src/engine/pda.js), [parsing.js](../src/engine/parsing.js) | [Context-free computation](context-free.md) |
 | General computation | [turing.js](../src/engine/turing.js) | [Turing machines](turing-machines.md) |
 | Discrete dynamics | [cellular.js](../src/engine/cellular.js) | [Cellular automata](cellular-automata.md) |
+| Learning and inference | [neural.js](../src/engine/neural.js) | [Neural automata](neural-automata.md) |
 | Temporal properties | [verification.js](../src/engine/verification.js) | [Formal verification](formal-verification.md) |
 
 Each engine has a TypeScript declaration file and uses explicit models, deterministic data structures where appropriate, and no network-dependent computation.
@@ -65,8 +69,12 @@ Converters return independent models. Replacing a DFA/NFA workspace requires exp
 
 The Node test runner exercises engine contracts, small exhaustive domains, independent reference algorithms and counterexamples. GitHub Actions executes tests and production builds. See [verification plan](verification-plan.md).
 
-The future Rust workspace should preserve serialized contracts and be tested differentially against these reference engines. Tauri will provide a narrowly scoped desktop host after algorithm parity and platform packaging are validated. See [roadmap](roadmap.md).
+The [native workspace](native-engine.md) preserves shared serialized contracts and defines differential tests against the browser engines. The [desktop integration](desktop.md) exposes a narrowly scoped command. The remaining migration and runtime verification are tracked in the roadmap. See [roadmap](roadmap.md).
 
 ## 5. Documentation conventions
 
 The [technical index](README.md) is the entry point. Each chapter links to related chapters, code, tests, resource limits and future work. Maintain the documentation with every feature change rather than relying on transient chat summaries.
+
+## 6. Companion textbook
+
+The [contents](README.md) link the chapters in a progressive teaching order. The [KaTeX publishing script](../scripts/build-docs.mjs) renders local HTML and math assets; the source remains standard Markdown. The [browser scenarios](browser-testing.md) include a rendered-mathematics check.
