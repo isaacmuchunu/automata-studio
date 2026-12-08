@@ -1,0 +1,26 @@
+name: Lean proofs
+on:
+  push:
+    branches: [main]
+    paths: ['proofs/**', 'lean-toolchain', 'lakefile.toml', '.github/workflows/proofs.yml']
+  pull_request:
+    paths: ['proofs/**', 'lean-toolchain', 'lakefile.toml', '.github/workflows/proofs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  proof-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reject admitted proof declarations
+        run: |
+          if grep -En '(^|[[:space:]])(sorry|admit|axiom)([[:space:]]|$)' proofs/*.lean; then
+            exit 1
+          fi
+      - uses: leanprover/lean-action@v1
+        with:
+          build: true
+          lint: false
+          test: false
