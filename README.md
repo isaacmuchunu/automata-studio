@@ -14,7 +14,6 @@ An open-source computational theory and formal languages laboratory.
 | Turing machines | Sparse multi-tape interpreter, bounded nondeterministic search, loop detection, word enumeration | [04 · Turing machines](docs/turing-machines.md) |
 | Cellular automata | Elementary and Life-like rules, editable seeds, boundaries, recurrence and metrics | [05 · Cellular automata](docs/cellular-automata.md) |
 | Formal verification | CTL, reachability/deadlocks, selected universal LTL patterns, certificates | [06 · Formal verification](docs/formal-verification.md) |
-
 | Neural automata | L-star inference, differentiable stochastic models, held-out accuracy and exact extraction checks | [07 · Neural automata](docs/neural-automata.md) |
 
 ## 2. Run locally
