@@ -9,7 +9,7 @@ import {determinize,runNfa} from './engine/nfa.js';
 import {minimize,validate,equivalent,run} from './engine/dfa.js';
 import {product,complement} from './engine/language.js';
 
-type Props={onDfa:()=>void;onNfa:()=>void;onContext:()=>void;openDfa:(m:Machine)=>void;openNfa:(m:NfaMachine)=>void};
+type Props={onDfa:()=>void;onNfa:()=>void;onContext:()=>void;onCompute:()=>void;openDfa:(m:Machine)=>void;openNfa:(m:NfaMachine)=>void};
 const errorText=(error:unknown)=>error instanceof Error?error.message:String(error);
 const wordText=(word:string)=>word===''?'ε':word;
 const symbolText=(s:string|null)=>s===null?'ε':JSON.stringify(s);
@@ -58,7 +58,7 @@ function ConstructionGraph({machine,states,edges}:{machine:NfaMachine;states:num
  {nodes.map(n=><g className="state" key={n.id} transform={'translate('+n.x+' '+n.y+')'}>{n.id===machine.start&&<path d="M-48 0H-28" className="edge" markerEnd="url(#regex-arrow)"/>}<circle r="23"/>{n.accepting&&edges===machine.transitions.length&&states===machine.states.length&&<circle r="18" className="accept-ring"/>}<text textAnchor="middle" y="4">{n.id}</text></g>)}</svg></div>;
 }
 
-export function RegexWorkbench({onDfa,onNfa,openDfa,openNfa,onContext}:Props){
+export function RegexWorkbench({onDfa,onNfa,openDfa,openNfa,onContext,onCompute}:Props){
  const [source,setSource]=useState('(0|1)*01');
  const [other,setOther]=useState('1(0|1)*');
  const [word,setWord]=useState('1101');
@@ -92,8 +92,8 @@ export function RegexWorkbench({onDfa,onNfa,openDfa,openNfa,onContext}:Props){
  }
  return <div className={'app '+(light?'light':'')}>
  <header className="top"><div className="brand"><span className="mark">◈</span><div>Automata Studio<small>FORMAL COMPUTATION LAB</small></div></div><div className="top-actions"><button onClick={()=>file.current?.click()}>Import DFA</button><input hidden ref={file} type="file" accept=".json,application/json" onChange={importDfa}/><button onClick={()=>setLight(v=>!v)}>{light?'Dark':'Light'} theme</button></div></header>
- <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><button className="nav switch-nav" onClick={onDfa}>◉ Finite automata <b>DFA</b></button><button className="nav switch-nav" onClick={onNfa}>◉ Nondeterministic <b>NFA</b></button><div className="nav active-nav">◉ Regular languages <b>RE</b></div><button className="nav switch-nav" onClick={onContext}>◉ Context-free lab <b>CFG</b></button><div className="section-label">PLANNED MODULES</div>{['Turing machines','Cellular automata','Model checking'].map(x=><div key={x} className="nav disabled-nav">{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.4</div></aside>
- <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Regular expression laboratory</span><div className="top-actions"><button onClick={onDfa}>DFA</button><button onClick={onNfa}>NFA</button><button onClick={onContext}>CFG / PDA / Parsing</button></div></div>
+ <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><button className="nav switch-nav" onClick={onDfa}>◉ Finite automata <b>DFA</b></button><button className="nav switch-nav" onClick={onNfa}>◉ Nondeterministic <b>NFA</b></button><div className="nav active-nav">◉ Regular languages <b>RE</b></div><button className="nav switch-nav" onClick={onContext}>◉ Context-free lab <b>CFG</b></button><button className="nav switch-nav" onClick={onCompute}>◉ Computation lab <b>TM</b></button><div className="section-label">PLANNED MODULES</div>{['Neural automata'].map(x=><div key={x} className="nav disabled-nav">{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.5</div></aside>
+ <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Regular expression laboratory</span><div className="top-actions"><button onClick={onDfa}>DFA</button><button onClick={onNfa}>NFA</button><button onClick={onContext}>CFG / PDA / Parsing</button><button onClick={onCompute}>TM / CA / CTL</button></div></div>
  <section className="formal-section"><div className="section-head"><h2>01 · Expression and lexical analysis</h2><span className="status">Formal regex</span></div><label>Expression A<input className="mono" maxLength={2048} value={source} onChange={e=>{setSource(e.target.value);setEvent(-1);}} spellCheck={false}/></label>
  <div className="top-actions">{['(0|1)*01','a?b+','(ε|a)*','∅'].map(x=><button key={x} onClick={()=>{setSource(x);setEvent(-1);}}>{x}</button>)}</div>
  {a.kind==='error'?<p className="warn" role="alert">{a.error}</p>:<><p className="muted">Canonical form: <code>{print(a.ast)}</code> · {a.ast.size} AST nodes</p><div className="trace">{a.tokens.filter(t=>t.kind!=='eof').map((t,i)=><span key={i} title={t.kind+' at '+t.offset}>{t.value} · {t.offset}</span>)}</div><AstDiagram ast={a.ast}/>{a.kind==='bounded'&&<p className="warn">{a.error}</p>}</>}
@@ -116,5 +116,5 @@ export function RegexWorkbench({onDfa,onNfa,openDfa,openNfa,onContext}:Props){
  <aside className="inspector"><div className="section-head"><h2>Inspector</h2><span className="muted">RE</span></div><div className="panel"><h3>Membership query</h3><label>Input string<input maxLength={4096} value={word} onChange={e=>setWord(e.target.value)} placeholder="Empty = ε"/></label><p className={execution?.status==='accepted'?'ok':'muted'}>A: {execution?.status??'Unavailable'}</p>{dfaB&&<p className="muted">B: {run(dfaB,word).status}</p>}{algebra&&<p className="muted">Result: {run(algebra.machine,word).status}</p>}{execution&&<div className="trace formal-trace">{execution.trace.map((s,i)=><span key={i}>{i}: {s.length?s.join(', '):'∅'}</span>)}</div>}</div>
  <div className="panel"><h3>Grammar</h3><pre className="grammar-text">{'union  := concat (| concat)*\nconcat := repeat+\nrepeat := atom (* | + | ?)*\natom   := literal | ε | ∅\n          | ( union )'}</pre><p className="muted">Precedence: postfix, concatenation, union. Backslash quotes the next code point. Whitespace is literal. No lookaround, backreferences or character classes.</p></div>
  <div className="panel"><h3>Resource bounds</h3><p className="muted">2,048 source code points; 100 NFA/DFA/product states; GNFA: 32 input states and 4,096 expanded AST nodes per expression. Limits do not prove rejection.</p></div></aside></div>
- <footer role="status"><span className={a.kind==='error'?'warn':'ok'}>{a.kind==='error'?'Syntax error':'● Valid expression'}</span><span>{notice||'Formal regular languages · Unicode code-point semantics'}</span><span>v0.4.0</span></footer></div>;
+ <footer role="status"><span className={a.kind==='error'?'warn':'ok'}>{a.kind==='error'?'Syntax error':'● Valid expression'}</span><span>{notice||'Formal regular languages · Unicode code-point semantics'}</span><span>v0.5.0</span></footer></div>;
 }
