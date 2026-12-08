@@ -1,62 +1,98 @@
-# 06 · Formal verification and temporal logic
+# 06 · Formal verification: reasoning about every possible future
 
-[Documentation index](README.md) · Previous: [Cellular automata](cellular-automata.md) · [Verification plan](verification-plan.md)
+[Contents](README.md) · Previous: [Cellular automata](cellular-automata.md) · Next: [Neural automata](neural-automata.md)
 
-## 1. Model and semantics
+## 6.1 Testing versus verification
 
-A finite Kripke structure consists of states S, nonempty initial set I, transition relation R and atomic-proposition labeling L. A state with no original outgoing edges is a deadlock. For temporal semantics the checker totalizes R by inserting an implicit self-loop at each deadlock, ensuring infinite paths exist. Reachability and deadlock diagnostics retain the original relation's deadlock classification. There are no fairness assumptions. A model satisfies a property iff every initial state satisfies it.
+Imagine a controller that receives a request, grants it, and returns to idle. Testing ten successful runs does not establish that an eleventh run cannot enter a fault state. Model checking asks a stronger question: does a specified property hold across every relevant behavior of a formal model?
 
-### 1.1 Formula AST contract
+The distinction matters. A model checker can produce a proof-like result for a finite mathematical model, but that does not establish that the model captures every behavior of the real system.
 
-The checker accepts JSON trees with op equal to true, false, atom (name), not (arg), and/or/implies (left,right), EX/AX/EF/AF/EG/AG (arg), EU/AU (left,right). For example:
+## 6.2 Kripke structures
 
-```json
-{"op":"AG","arg":{"op":"implies","left":{"op":"atom","name":"request"},"right":{"op":"AF","arg":{"op":"atom","name":"grant"}}}}
-```
+We represent a finite system by
 
-This asserts that every reachable request state guarantees eventual grant on all paths. Missing labels are false. This is a structured CTL syntax, not a textual temporal-language parser.
+$$
+K=(S,I,R,L),
+$$
 
-## 2. CTL operators
+where S is a set of states, I a nonempty initial set, $R\subseteq S\times S$ the transition relation, and L labels states with atomic propositions such as safe, request and grant. For temporal logic we assume infinite paths. The checker adds an implicit self-loop to any state with no outgoing edge, while separately reporting the original deadlock.
 
-| Operator | Meaning |
+The model satisfies a state formula $\varphi$ if every initial state satisfies it:
+
+$$
+K\models\varphi\iff I\subseteq\operatorname{Sat}(\varphi).
+$$
+
+### 6.2.1 Branching time
+
+CTL distinguishes existence of a path (E) from universality over paths (A). X means next, F eventually, G always and U until.
+
+| Formula | Interpretation |
 |---|---|
-| EX p / AX p | Some / all immediate successors satisfy p |
-| EF p / AF p | Some / all paths eventually reach p, including the current state |
-| EG p / AG p | Some / all infinite paths satisfy p at every position |
-| E[p U q] / A[p U q] | Some / all paths reach q with p holding at each earlier position |
+| EX p | Some immediate successor satisfies p |
+| AX p | Every immediate successor satisfies p |
+| EF p | Some path eventually reaches p |
+| AF p | Every path eventually reaches p |
+| EG p | Some infinite path stays in p |
+| AG p | Every reachable state satisfies p |
+| E[p U q] | Some path reaches q, with p true beforehand |
+| A[p U q] | Every path reaches q, with p true beforehand |
 
-Until is strong: q must eventually occur. Nested state formulas are evaluated bottom-up.
+Eventually includes the present state, and until is strong: its right operand must eventually hold. There are no fairness assumptions.
 
-## 3. Model-checking algorithms and invariants
+### Worked example: a request controller
 
-Define PreE(X) as states with a successor in X and PreA(X) as states whose every successor lies in X.
+Use the default system with idle, busy, done and fault. From busy the controller may reach either done or fault. The fault state has no original successor, so its totalized path stutters forever.
 
-### 3.1 Least fixed points
+The property EF grant holds from idle because a successful path exists. AF grant fails because the fault branch never grants. AG safe fails when the fault is reached. The same graph therefore distinguishes possibility from guarantee.
 
-EU(p,q) = μX.(q ∪ (p ∩ PreE(X))). AU uses PreA. Seed the worklist with q. For the existential case, any winning successor can admit a p-state. In the universal case a counter tracks successors not yet winning; admit a p-state only once its counter reaches zero. Membership is monotone and each state enters at most once. EF and AF use p = S.
+## 6.3 Fixed points as algorithms
 
-### 3.2 Greatest fixed points
+Let $\operatorname{Pre}_E(X)$ be the states with at least one successor in X, and $\operatorname{Pre}_A(X)$ the states whose successors all belong to X. Compute existential until as a least fixed point:
 
-EG(p) = νX.(p ∩ PreE(X)). Start with p; remove states outside it and recursively remove surviving predecessors that lose their final surviving successor. Remaining states have a successor in the remaining set and therefore an infinite p-path in the finite model. AG(p) = ¬EF(¬p).
+$$
+\operatorname{Sat}(E[p\,U\,q])=
+\mu X.\bigl(Q\cup(P\cap\operatorname{Pre}_E(X))\bigr),
+$$
 
-### 3.3 Witnesses and counterexamples
+where P and Q are the satisfaction sets of p and q. Start with Q; repeatedly add states satisfying p that can reach a winning successor in one step. The process stops because the state space is finite. For universal until, substitute $\operatorname{Pre}_A$; the implementation counts remaining nonwinning successors.
 
-BFS constructs finite reachability paths. EG witnesses and AF counterexamples follow successors within a greatest fixed-point set until a state repeats; the result is a lasso. For a failing AU formula, either a finite path reaches a state satisfying neither operand before q, or an infinite path avoids q. The engine returns a certificate for selected top-level operators. Arbitrary nested CTL formulas may require branching proof trees; the satisfaction set is returned without fabricating a single-path explanation.
+For existential always, use a greatest fixed point:
 
-## 4. Restricted universal LTL patterns
+$$
+\operatorname{Sat}(EG\,p)=
+\nu X.\bigl(P\cap\operatorname{Pre}_E(X)\bigr).
+$$
 
-The checker supports G p, F p, GF p and FG p for a propositional operand p. G and F reduce to AG and AF; GF reduces to AG AF. FG fails exactly when a reachable cycle can revisit a ¬p state. A finite path to such a state plus a nonempty return path provides a lasso counterexample. This is not a full LTL checker: arbitrary temporal nesting, LTL until, Büchi translation and fairness constraints remain unimplemented.
+Begin with P and remove states that lack a successor within the current set. The survivors can remain in P indefinitely. Universal always follows from the duality
 
-## 5. Complexity and limits
+$$
+AG\,p\equiv\neg EF\,\neg p.
+$$
 
-With adjacency lists, a CTL fixed-point subformula takes O(|S|+|R|); bottom-up evaluation takes O(|φ|(|S|+|R|)) for the formula tree, with O(|φ||S|+|R|) stored satisfaction sets. Certificate extraction adds graph searches. The restricted FG implementation uses repeated BFS and is less efficient than SCC-based detection on large models. Bounds are 1,000 states, 20,000 explicit transitions and 512 formula nodes with depth ≤64. Checking the finite model is exact within these bounds, but a model is not a proof that an external system is faithfully represented.
+The predecessor worklists implement these operations in $O(|S|+|R|)$ time per temporal subformula. Bottom-up evaluation of a formula tree therefore has the classical bound $O(|\varphi|(|S|+|R|))$, apart from certificate extraction and implementation constants.
 
-## 6. Workbench and example
+## 6.4 Counterexamples and lassos
 
-Open Computation lab → Formal verification. The example has idle, busy, done and fault states, where fault is an original deadlock. AG safe fails via idle → busy → fault; EF grant holds from idle; AF grant fails because the fault branch can stutter forever. The model graph highlights selected certificates, and the textual trace retains full state identifiers. Reachability and original deadlock counts are available independently of property evaluation.
+A safety violation can often be explained by a finite path to a bad state. A liveness violation may require an infinite execution. In a finite graph, an infinite witness can be represented by a finite prefix followed by a repeating cycle:
 
-## 7. Validation and future work
+$$
+s_0s_1\cdots s_{k-1}(s_k\cdots s_m)^\omega.
+$$
 
-The [test suite](../tests/computability.test.js) compares all two-state directed graphs and all assignments of two propositions against an independent bit-mask fixed-point oracle, checks certificate edges and lasso closure, and tests restricted LTL recurrence. Further work includes full LTL, SCC optimization, symbolic representation, fairness, transition-system extraction from programs and machine-checked correctness.
+This representation is called a lasso. The checker returns finite paths or lassos for selected top-level operators. Arbitrary nested CTL formulas may require branching proof trees, so the implementation returns satisfaction sets rather than pretending every violation has a single-path explanation.
 
-[Engine](../src/engine/verification.js) · [Type contract](../src/engine/verification.d.ts) · [UI](../src/ComputationWorkbench.tsx) · [Roadmap](roadmap.md)
+## 6.5 Linear-time patterns
+
+The current LTL fragment supports universal G p, F p, GF p and FG p for propositional p. The first two reduce to AG and AF; GF p means that p occurs infinitely often on every path and reduces to AG AF p. FG p means that eventually p holds forever on every path. Its negation has a reachable cycle that revisits a state satisfying not-p.
+
+The implementation detects such a cycle using repeated reachability searches. It is not a complete LTL checker and does not implement arbitrary temporal nesting, fairness, Büchi translation or symbolic model checking.
+
+## 6.6 Laboratory and further study
+
+Open **Formal verification**, edit the transition-system JSON and choose a CTL formula. Check a safety property, then a progress property, and compare the satisfying state sets and certificate. The graph distinguishes original deadlocks from implicit stutter edges.
+
+**Exercise.** Add a transition from fault back to idle. Does AF grant now hold? Consider a path that always chooses the fault branch. What fairness assumption would be necessary to exclude it?
+
+[Verification engine](../src/engine/verification.js) · [Tests and independent oracle](../tests/computability.test.js) · [Verification plan](verification-plan.md). Model checking is exact for the supported finite model and semantics, within input bounds. Machine-checked implementation proofs and full LTL remain future work.
