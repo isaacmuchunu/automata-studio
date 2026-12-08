@@ -39,3 +39,6 @@ coverage/
 /test-results/
 
 /public/manual/
+
+# Lean generated build products
+/.lake/
