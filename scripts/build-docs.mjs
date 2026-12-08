@@ -8,7 +8,7 @@ import katex from 'katex';
 
 const root='docs',out='public/manual';
 mkdirSync(out,{recursive:true});
-const order=['README.md','introduction-to-automata.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','linear-temporal-logic.md','fairness-and-liveness.md','symbolic-model-checking.md','sat-and-smt-solving.md','termination-analysis.md','mechanized-correctness.md','architecture.md','roadmap.md','verification-plan.md'];
+const order=['README.md','introduction-to-automata.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','mathematical-logic.md','linear-temporal-logic.md','fairness-and-liveness.md','symbolic-model-checking.md','sat-and-smt-solving.md','termination-analysis.md','mechanized-correctness.md','architecture.md','roadmap.md','verification-plan.md'];
 const actual=readdirSync(root).filter(name=>name.endsWith('.md'));
 const files=order.filter(name=>actual.includes(name));
 if(actual.some(name=>!files.includes(name)))throw Error('Add every Markdown chapter to the textbook order.');
