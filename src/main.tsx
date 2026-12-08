@@ -3,16 +3,18 @@ import type {PointerEvent,ChangeEvent} from 'react';
 import {createRoot} from 'react-dom/client';
 import {validate,run,reachable,minimize,equivalent} from './engine/dfa.js';
 import type {Machine,State} from './engine/dfa.js';
+import {NfaWorkbench} from './NfaWorkbench';
 import './style.css';
 
 const initial:Machine={alphabet:['0','1'],start:'q0',states:[{id:'q0',label:'q0',accepting:true,x:200,y:220},{id:'q1',label:'q1',accepting:false,x:490,y:220}],transitions:[{from:'q0',symbol:'0',to:'q0'},{from:'q0',symbol:'1',to:'q1'},{from:'q1',symbol:'0',to:'q1'},{from:'q1',symbol:'1',to:'q0'}]};
 type History={past:Machine[];present:Machine;future:Machine[]};
 type Drag={id:string;x:number;y:number;offsetX:number;offsetY:number;pointer:number};
 const pos=(svg:SVGSVGElement,e:PointerEvent)=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const matrix=svg.getScreenCTM();return matrix?p.matrixTransform(matrix.inverse()):p;};
-function App(){
- const [history,setHistory]=useState<History>({past:[],present:initial,future:[]});
+// The DFA editor can also start with a machine produced by subset construction.
+function App({initialMachine=initial,onSwitch}:{initialMachine?:Machine;onSwitch:()=>void}){
+ const [history,setHistory]=useState<History>({past:[],present:initialMachine,future:[]});
  const m=history.present;
- const [selected,setSelected]=useState('q0');
+ const [selected,setSelected]=useState(initialMachine.start);
  const [input,setInput]=useState('10110');
  const [step,setStep]=useState(0);
  const [started,setStarted]=useState(false);
@@ -30,7 +32,9 @@ function App(){
  const chosen=m.states.find(s=>s.id===selected);
  const shown=m.states.map(s=>s.id===drag?.id?{...s,x:drag.x,y:drag.y}:s);
  const width=Math.max(720,...shown.map(s=>s.x+100)),height=Math.max(460,...shown.map(s=>s.y+100));
+ // All machine mutations invalidate the current simulation trace.
  const reset=()=>{setStep(0);setStarted(false);};
+ // Snapshot history makes undo and redo independent of the graph rendering.
  function apply(next:Machine){setHistory(h=>({past:[...h.past,h.present].slice(-100),present:next,future:[]}));reset();}
  function undo(){if(!history.past.length)return;setHistory(h=>({past:h.past.slice(0,-1),present:h.past[h.past.length-1],future:[h.present,...h.future]}));reset();}
  function redo(){if(!history.future.length)return;setHistory(h=>({past:[...h.past,h.present],present:h.future[0],future:h.future.slice(1)}));reset();}
@@ -39,6 +43,7 @@ function App(){
  function removeState(){if(!chosen||m.states.length===1||chosen.id===m.start){setNotice('Choose a different initial state before deleting this state.');return;}apply({...m,states:m.states.filter(s=>s.id!==chosen.id),transitions:m.transitions.filter(t=>t.from!==chosen.id).map(t=>t.to===chosen.id?{...t,to:m.start}:t)});setSelected(m.start);setNotice('Incoming transitions redirected to the initial state.');}
  function alphabet(value:string){const next=[...new Set(Array.from(value.replaceAll(/\s/g,'')))];if(next.length>32){setNotice('Alphabet limit: 32 symbols.');return;}apply({...m,alphabet:next,transitions:m.states.flatMap(s=>next.map(symbol=>m.transitions.find(t=>t.from===s.id&&t.symbol===symbol)??{from:s.id,symbol,to:s.id}))});}
  function target(from:string,symbol:string,to:string){apply({...m,transitions:m.transitions.map(t=>t.from===from&&t.symbol===symbol?{...t,to}:t)});}
+ // Convert screen coordinates to SVG space to preserve dragging at any zoom.
  function startDrag(e:PointerEvent<SVGGElement>,s:State){if(e.button!==0||!svg.current)return;const p=pos(svg.current,e);e.currentTarget.setPointerCapture(e.pointerId);setSelected(s.id);setDrag({id:s.id,x:s.x,y:s.y,offsetX:s.x-p.x,offsetY:s.y-p.y,pointer:e.pointerId});}
  function moveDrag(e:PointerEvent<SVGGElement>){if(!drag||drag.pointer!==e.pointerId||!svg.current)return;const p=pos(svg.current,e);setDrag({...drag,x:Math.max(65,Math.min(width-50,p.x+drag.offsetX)),y:Math.max(75,Math.min(height-50,p.y+drag.offsetY))});}
  function finishDrag(e:PointerEvent<SVGGElement>){if(!drag||drag.pointer!==e.pointerId)return;const old=m.states.find(s=>s.id===drag.id);if(old&&(old.x!==drag.x||old.y!==drag.y))edit(drag.id,{x:drag.x,y:drag.y});setDrag(null);}
@@ -46,12 +51,13 @@ function App(){
  async function importMachine(e:ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];e.target.value='';if(!f)return;try{if(f.size>1_000_000)throw Error('File exceeds 1 MB.');const raw=JSON.parse(await f.text());if(raw.version!==1)throw Error('Expected version 1 machine.');const next=raw.machine as Machine;const problems=validate(next);if(problems.length)throw Error(problems.join('; '));if(next.states.length>100||next.alphabet.length>32)throw Error('Machine exceeds editor limits.');apply({...next,states:next.states.map((s,i)=>({...s,label:typeof s.label==='string'?s.label:s.id,x:Number.isFinite(s.x)?Math.max(65,Math.min(2000,s.x)):120+155*(i%4),y:Number.isFinite(s.y)?Math.max(75,Math.min(2000,s.y)):120+145*Math.floor(i/4)}))});setSelected(next.start);setNotice('Machine imported.');}catch(err){setNotice('Import failed: '+(err instanceof Error?err.message:String(err)));}}
  function minimizeMachine(){const next=minimize(m);apply(next);setSelected(next.start);setNotice('Minimized '+m.states.length+' states to '+next.states.length+'.');}
  function compare(){if(!baseline)return;const c=equivalent(m,baseline);setNotice(c.equivalent?'Equivalent languages.':'Not equivalent. Shortest witness: '+(c.witness===''?'ε':c.witness));}
+ // Group parallel edges by endpoints so multiple input labels share one path.
  const groups=new Map<string,{from:string;to:string;symbols:string[]}>();
  for(const t of m.transitions){const k=JSON.stringify([t.from,t.to]);const g=groups.get(k)??{from:t.from,to:t.to,symbols:[]};g.symbols.push(t.symbol);groups.set(k,g);}
  return <div className={'app '+(light?'light':'')}>
  <header className="top"><div className="brand"><span className="mark">◈</span><div>Automata Studio<small>FORMAL COMPUTATION LAB</small></div></div><div className="top-actions"><button onClick={()=>upload.current?.click()}>Import</button><input ref={upload} type="file" accept=".json,application/json" hidden onChange={importMachine}/><button onClick={exportMachine}>Export JSON</button><button onClick={()=>setLight(v=>!v)}>{light?'Dark':'Light'} theme</button></div></header>
- <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><div className="nav active-nav"><span>◉</span> Finite automata <b>DFA</b></div><div className="section-label">PLANNED MODULES</div>{['NFA / ε-NFA','Regular expressions','Pushdown automata','Turing machines','Grammar laboratory','Cellular automata','Model checking'].map(x=><div className="nav disabled-nav" key={x}>{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.1</div></aside>
- <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Deterministic finite automaton</span><span className="muted">Machine 01</span></div>
+ <div className="workspace"><aside className="sidebar"><div className="section-label">WORKBENCH</div><div className="nav active-nav"><span>◉</span> Finite automata <b>DFA</b></div><button className="nav switch-nav" onClick={onSwitch}>◉ Nondeterministic <b>NFA</b></button><div className="section-label">PLANNED MODULES</div>{['Regular expressions','Pushdown automata','Turing machines','Grammar laboratory','Cellular automata','Model checking'].map(x=><div className="nav disabled-nav" key={x}>{x}</div>)}<div className="side-bottom"><span className="dot"/> Browser preview · v0.2</div></aside>
+ <main className="main"><div className="tabbar"><span className="tab">◉ &nbsp; Deterministic finite automaton</span><button onClick={onSwitch}>NFA workbench</button></div>
  <div className="toolbar"><button className="primary" onClick={addState}>+ State</button><button onClick={undo} disabled={!history.past.length}>Undo</button><button onClick={redo} disabled={!history.future.length}>Redo</button><span className="separator"/><button disabled={!!errors.length} onClick={minimizeMachine}>Minimize</button><button disabled={!!errors.length} onClick={()=>{setBaseline(structuredClone(m));setNotice('Comparison baseline saved.');}}>Save baseline</button><button disabled={!baseline||!!errors.length} onClick={compare}>Compare</button><div className="zoom"><button onClick={()=>setZoom(z=>Math.max(.5,z-.25))}>−</button><span>{Math.round(zoom*100)}%</span><button onClick={()=>setZoom(z=>Math.min(2,z+.25))}>+</button></div></div>
  <div className="canvas"><svg ref={svg} viewBox={'0 0 '+width+' '+height} style={{width:zoom*100+'%',minWidth:zoom*width,height:'auto'}} aria-label="Interactive state transition diagram"><defs><pattern id="grid" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1" fill="var(--grid)"/></pattern><marker id="arrow" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8Z" fill="var(--edge)"/></marker></defs><rect width={width} height={height} fill="url(#grid)"/>
  {[...groups.values()].map(g=>{const a=shown.find(s=>s.id===g.from)!,b=shown.find(s=>s.id===g.to)!;let d:string,lx:number,ly:number;if(a.id===b.id){d='M '+(a.x-19)+' '+(a.y-24)+' C '+(a.x-85)+' '+(a.y-112)+' '+(a.x+85)+' '+(a.y-112)+' '+(a.x+19)+' '+(a.y-24);lx=a.x;ly=a.y-94;}else{const dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy)||1,ux=dx/len,uy=dy/len,bend=groups.has(JSON.stringify([g.to,g.from]))?55:0;const ax=a.x+ux*32,ay=a.y+uy*32,bx=b.x-ux*35,by=b.y-uy*35,cx=(ax+bx)/2-uy*bend,cy=(ay+by)/2+ux*bend;d='M '+ax+' '+ay+' Q '+cx+' '+cy+' '+bx+' '+by;lx=(ax+2*cx+bx)/4;ly=(ay+2*cy+by)/4-10;}return <g key={JSON.stringify([g.from,g.to])}><path d={d} className="edge" markerEnd="url(#arrow)"/><text className="edge-label" x={lx} y={ly}>{g.symbols.join(', ')}</text></g>;})}
@@ -61,4 +67,16 @@ function App(){
  <footer role="status"><span className={errors.length?'warn':'ok'}>{errors.length?'Invalid machine':'● Valid DFA'}</span><span>{errors.length?errors.join(' · '):notice}</span><span>Σ = {'{'+m.alphabet.join(', ')+'}'}</span></footer>
  </div>;
 }
-const root=document.getElementById('root');if(!root)throw Error('Missing application root');createRoot(root).render(<App/>);
+// Keep both editors mounted while navigating. Only explicit conversion replaces
+// the DFA workspace; its existing machine is not silently overwritten.
+function Studio(){
+ const [mode,setMode]=useState<'dfa'|'nfa'>('dfa');
+ const [dfa,setDfa]=useState<Machine>(initial);
+ const [revision,setRevision]=useState(0);
+ function openConverted(machine:Machine){
+  if(!window.confirm('Replace the current DFA workspace with the converted machine? Export your existing DFA first if needed.'))return;
+  setDfa(machine);setRevision(v=>v+1);setMode('dfa');
+ }
+ return <><div hidden={mode!=='dfa'}><App key={revision} initialMachine={dfa} onSwitch={()=>setMode('nfa')}/></div><div hidden={mode!=='nfa'}><NfaWorkbench onSwitch={()=>setMode('dfa')} onConvert={openConverted}/></div></>;
+}
+const root=document.getElementById('root');if(!root)throw Error('Missing application root');createRoot(root).render(<Studio/>);
