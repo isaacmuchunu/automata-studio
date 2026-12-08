@@ -37,3 +37,5 @@ coverage/
 /src-tauri/icons/
 /playwright-report/
 /test-results/
+
+/public/manual/
