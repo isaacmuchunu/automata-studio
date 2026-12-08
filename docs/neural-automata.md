@@ -17,7 +17,7 @@ A membership query returns $T(w)=\mathbf{1}[w\in L]$. An equivalence query compa
 Let S be a prefix-closed collection of access words and E a suffix-closed collection of distinguishing experiments. Define the observation row of a prefix by
 
 $$
-\operatorname{row}(s)=(T(se))_{e\in E}.
+\mathrm{row}(s)=(T(se))_{e\in E}.
 $$
 
 Initially both sets contain only $\varepsilon$. The table contains rows for S and the one-symbol extensions of S. It is **closed** when every extension has an equal row represented in S, and **consistent** when equal rows have equal successor rows under every symbol.
