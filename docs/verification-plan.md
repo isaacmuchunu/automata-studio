@@ -34,6 +34,15 @@ The algorithm tests use Node's built-in test runner and deterministic enumeratio
 
 The v0.5 computability suite passed 10,303 local assertions at initial integration. Re-run the suite for the current revision rather than treating historical counts as a quality score.
 
+## 3.1 Additional v0.6 verification
+
+| Suite | Evidence |
+|---|---|
+| [Neural inference](../tests/neural.test.js) | Exact small-DFA learning, central finite-difference gradient checks, deterministic training and disjoint length splits |
+| [Native parity](../scripts/native-parity.mjs) | Differential DFA/NFA and cellular kernels; run npm run test:native |
+| [Browser scenarios](../e2e/studio.spec.mjs) | Chromium, Firefox and WebKit workflows, including real KaTeX markup; run npm run test:e2e |
+| [Desktop workflow](../.github/workflows/desktop.yml) | Platform-specific build jobs; inspect artifact and runtime status separately |
+
 ## 4. Outcome contracts
 
 - Invalid model/input: schema or alphabet violation.
@@ -55,7 +64,7 @@ Record environment, input size, rule/model parameters, number of iterations, ela
 
 ### 5.3 Interface
 
-Exercise navigation, state editing, import/export, keyboard controls, generated machine handoff, parser and temporal witness visualization and reset behavior in automated browser tests. Verify mobile layouts and accessibility. These tests are not yet implemented.
+Exercise navigation, state editing, import/export, keyboard controls, generated machine handoff, parser and temporal witness visualization and reset behavior in automated browser tests. Verify mobile layouts and accessibility. Initial cross-browser workflow tests are implemented; mobile, accessibility and expanded import/export coverage remain planned.
 
 ### 5.4 Release gate
 
@@ -64,3 +73,7 @@ Require green CI at the target commit, reproducible install, no unresolved criti
 ## 6. Research boundaries
 
 The current implementation has no machine-checked correctness proofs. The Turing halting problem remains undecidable; bounded searches are not general deciders. CTL checking is exact for the explicit finite model under stated semantics, but full LTL and fairness are outside the implemented fragment. The documentation chapters provide the mathematical assumptions needed to interpret results.
+
+## 7. Documentation checks
+
+Run npm run docs:build to render all chapters. The builder uses local KaTeX assets and checks chapter links and rendering errors. The browser suite checks the displayed mathematical HTML. Editorial quality still requires reading and review.
