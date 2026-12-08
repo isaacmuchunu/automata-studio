@@ -12,7 +12,6 @@
 | v0.4 | CFG, PDA, Earley/CYK, LL/LR family | Implemented with explicit bounds; [context-free computation](context-free.md) |
 | v0.5 | Multi-tape TM, elementary/Life-like CA, CTL and LTL patterns | Implemented as browser development preview; [TM](turing-machines.md), [CA](cellular-automata.md), [verification](formal-verification.md) |
 | v0.6 | Exact and differentiable inference, partial Rust port, Tauri host, browser test suite and textbook | Implemented foundations; verify CI and platform artifacts; [learning](neural-automata.md), [native](native-engine.md), [desktop](desktop.md), [browser testing](browser-testing.md) |
-
 | v0.7 | Full future-time LTL, fairness, symbolic CTL, DPLL, integer difference logic, finite termination certificates, Lean abstract proofs | [Formal methods](linear-temporal-logic.md); initial proof CI passed; integration verification separate |
 
 These are feature milestones, not claims of complete theoretical coverage or production certification.
@@ -62,8 +61,8 @@ These are feature milestones, not claims of complete theoretical coverage or pro
 - PDA-to-CFG conversion, generalized parsing and shared packed parse forests.
 - Explicit encoded universal TM and unbounded dovetailing enumerator design.
 - Multistate and higher-radius cellular rules, spatial metrics and performance benchmarks.
-- Extend LTL fairness to CTL where appropriate; expose standalone omega-automata editing, compact symbolic program inputs, full CTL-star and branching proof trees.
-- Add finite-domain predicate logic, SAT-based bounded model checking, general SMT, abstract interpretation, invariant and lexicographic ranking synthesis.
+- Extend LTL fairness to CTL where appropriate; extend standalone generalized Büchi emptiness to graphical editing and infinite-word membership, compact symbolic program inputs, full CTL-star and branching proof trees.
+- Extend finite-domain predicate logic; add SAT-based bounded model checking, general SMT, abstract interpretation, invariant and lexicographic ranking synthesis.
 - Extend Lean proofs to determinization, Thompson compilation, minimization minimality, parsing, BDD and LTL correctness; prove refinement to executable implementations.
 
 ### 3.2 Neural automata
