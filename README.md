@@ -47,6 +47,8 @@ For browser tests, build the application, install Playwright browsers and run np
 
 ## 3. Technical documentation
 
+New to the subject? Start with [Chapter 00 — Introduction to automata theory](docs/introduction-to-automata.md), a six-lesson primer with everyday state machines, formal notation, worked DFA examples and exercises.
+
 The [textbook](docs/README.md) introduces the theory progressively with KaTeX-compatible equations, worked examples, exercises, correctness arguments and source links. The application build generates an offline KaTeX HTML edition accessible through Technical textbook.
 
 - [System architecture](docs/architecture.md)
