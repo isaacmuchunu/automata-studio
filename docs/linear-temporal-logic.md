@@ -1,6 +1,6 @@
 # 11 · Infinite words, Büchi automata and linear temporal logic
 
-[Contents](README.md) · Prerequisite: [Formal verification](formal-verification.md) · Next: [Fairness and liveness](fairness-and-liveness.md)
+[Contents](README.md) · Previous: [Mathematical logic](mathematical-logic.md) · Prerequisite: [Formal verification](formal-verification.md) · Next: [Fairness and liveness](fairness-and-liveness.md)
 
 ## 11.1 From a completed word to an ongoing system
 
@@ -40,6 +40,10 @@ A nondeterministic Büchi automaton reads an infinite word. Its accepting set mu
 Why is this useful? For F grant, a machine can defer the grant obligation, but it must not defer forever. Büchi acceptance rules out exactly that form of infinite postponement.
 
 For an until subformula u = p U q, the generalized acceptance set contains tableau states in which u is not pending, or q holds now. Repeated visits to that set ensure that every indefinitely recurring obligation has a discharge.
+
+### 11.3.1 Standalone automata laboratory
+
+The Büchi automata panel accepts an explicit alphabet, initial states, symbol-labeled edges and a list of acceptance sets. Its emptiness algorithm finds a reachable cyclic SCC meeting every acceptance set. The witness consists of actual transitions and their symbols, giving a finite prefix followed by a nonempty repeating word. Unlike a Kripke system, an automaton dead end is not totalized: a finite run cannot accept an infinite word.
 
 ## 11.4 Tableau construction
 
