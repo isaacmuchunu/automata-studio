@@ -15,7 +15,7 @@ Imagine an algorithm that removes one item from a finite list per iteration. The
 For a transition relation R, a natural-valued ranking r satisfies
 
 $$
-\forall s,t,\quad R(s,t)\to r(t)<r(s).
+\forall s,t,\qquad R(s,t)\to r(t)<r(s).
 $$
 
 If every reachable nonterminal has a successor, terminal states have no outgoing edge, and every reachable transition strictly decreases the rank, every execution reaches a terminal. A starting rank k bounds the number of transitions by k.
