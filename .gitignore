@@ -30,3 +30,10 @@ dist/
 coverage/
 *.tsbuildinfo
 .env.local
+
+# Native build and generated icon assets
+/target/
+/src-tauri/target/
+/src-tauri/icons/
+/playwright-report/
+/test-results/
