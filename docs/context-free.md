@@ -1,5 +1,7 @@
 # Context-free computation laboratory
 
+[Documentation index](README.md) · Previous: [Regular languages](regular-languages.md) · Next: [Turing machines](turing-machines.md) · [Architecture](architecture.md)
+
 ## Data model and contracts
 
 A CFG is (V, Σ, P, S), represented by disjoint arrays of nonempty symbol
@@ -128,3 +130,7 @@ not a machine-checked proof. No parse forest, GLR parser, precedence
 resolution, PDA-to-CFG conversion or unrestricted PDA decision algorithm
 is implemented. The browser workbench limits input to 100 tokens and
 offers configurable PDA bounds. Rust and Tauri remain future work.
+
+## Source and verification links
+
+[CFG engine](../src/engine/cfg.js) · [PDA engine](../src/engine/pda.js) · [Parsing engine](../src/engine/parsing.js) · [Workbench](../src/ContextWorkbench.tsx) · [Cross-model tests](../tests/context-free.test.js) · [Verification plan](verification-plan.md) · [Roadmap](roadmap.md)
