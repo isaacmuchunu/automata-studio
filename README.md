@@ -16,6 +16,10 @@ An open-source computational theory and formal languages laboratory.
 | Formal verification | CTL, reachability/deadlocks, selected universal LTL patterns, certificates | [06 · Formal verification](docs/formal-verification.md) |
 | Neural automata | L-star inference, differentiable stochastic models, held-out accuracy and exact extraction checks | [07 · Neural automata](docs/neural-automata.md) |
 
+## Live execution
+
+The laboratories include trace playback with speed selection, timeline scrubbing, pause and stepping. DFA/NFA transitions highlight the actual consumed-symbol moves, and the stack, tape, construction, chart, generation and certificate views replay computed frames. Browser motion preferences suppress decorative movement without changing the algorithm.
+
 ## 2. Run locally
 
 Prerequisites: Node.js 20 or newer (22 recommended), npm and Git.
@@ -54,7 +58,6 @@ The [textbook](docs/README.md) introduces the theory progressively with KaTeX-co
 - [System architecture](docs/architecture.md)
 - [Implementation roadmap and acceptance criteria](docs/roadmap.md)
 - [Verification and reproducibility](docs/verification-plan.md)
-- [Engineering instructions](AGENTS.md)
 - [GitHub Actions](https://github.com/isaacmuchunu/automata-studio/actions)
 
 ## 4. Development status
