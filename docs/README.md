@@ -49,12 +49,15 @@ $$
 
 This simple exponential will reappear in subset construction, search and learning. Equations use standard LaTeX delimiters. GitHub renders mathematical Markdown; the built textbook renders the same source using KaTeX with bundled fonts, so it works offline.
 
+## Using the live laboratories
+
+The application replays actual computed traces: DFA and NFA graph transitions, Thompson fragments, PDA stack configurations, parsing steps or chart entries, Turing tape snapshots, cellular generations, and temporal certificates. Press Run or Play, pause at a frame, move backward or forward, adjust speed, or drag the timeline. Finite automata also support Run instantly. Editing a model invalidates its old trace; leaving a laboratory pauses playback. The animation is a visualization of bounded computation, not a claim of unlimited execution or real-time neural training.
+
 ## Companion reference
 
 - [System architecture](architecture.md)
 - [Implementation roadmap and acceptance criteria](roadmap.md)
 - [Verification strategy and reproducibility](verification-plan.md)
-- [Repository engineering instructions](../AGENTS.md)
 
 Build the textbook with the application using npm run build, then open Technical textbook in the navigation. To read it during development, npm run dev builds the manual before starting the server. The Markdown files remain the canonical source.
 
