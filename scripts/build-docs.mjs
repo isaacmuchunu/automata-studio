@@ -15,10 +15,32 @@ if(actual.some(name=>!files.includes(name)))throw Error('Add every Markdown chap
 const title=name=>readFileSync(join(root,name),'utf8').split('\n').find(x=>x.startsWith('# '))?.slice(2)??name;
 const url=name=>name==='README.md'?'index.html':name.replace(/\.md$/,'.html');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// The repository viewer accepts a narrower macro set than standalone KaTeX.
+// Keep the book portable and compare source expressions with rendered output.
+const portableMacros=new Set('Gamma Leftrightarrow Rightarrow Sigma alpha beta bigcup bigl bigr bmod bullet cap cdots cup delta ell epsilon equiv exists exp forall frac gamma geq iff in ldots left lfloor log longrightarrow mathbb mathbf mathbin mathrm max mid min models mu ne neg nu omega oplus partial pmod qquad right rfloor sigma sim substack subseteq sum times to varepsilon varnothing varphi widehat'.split(' '));
+function auditMath(source,file){
+ // Fenced examples and inline code are literal, not mathematical prose.
+ const prose=source.replace(/^(?:\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:\x60{3,}|~{3,})[ \t]*$/gm,'').replace(/\x60+([^\n]*?)\x60+/g,'');
+ const expressions=[];
+ const clean=prose.replace(/\$\$([\s\S]*?)\$\$|\$([^$\n]+)\$/g,(_,block,inline)=>{
+  const tex=block??inline;
+  for(const match of tex.matchAll(/\\([a-zA-Z]+)/g)){
+   if(!portableMacros.has(match[1]))throw Error(file+': unreviewed or nonportable LaTeX macro '+match[0]);
+  }
+  if(/\\[_{}]/.test(tex.replace(/\\[{}]/g,'')))throw Error(file+': unexpected escaped subscript; use _ for indices');
+  // Standalone strict rendering independently validates the source before
+  // Markdown parsing can hide a malformed expression.
+  katex.renderToString(tex.trim(),{displayMode:block!==undefined,throwOnError:true,trust:false,strict:'error'});
+  expressions.push(tex);
+  return '';
+ });
+ if(/(?<!\\)\$/.test(clean))throw Error(file+': unmatched or malformed math delimiter');
+ return expressions.length;
+}
 let mathCount=0,mathErrors=[];
 // Some math plugins catch parse errors internally. Record them at the renderer
 // boundary as well, so a malformed equation fails the publication build.
-const mathEngine={renderToString(tex,options){try{const html=katex.renderToString(tex,options);mathCount++;return html;}catch(e){mathErrors.push(String(e));throw e;}}};
+const mathEngine={renderToString(tex,options){try{const html=katex.renderToString(tex,{...options,throwOnError:true,trust:false,strict:'error'});mathCount++;return html;}catch(e){mathErrors.push(String(e));throw e;}}};
 const md=new MarkdownIt({html:false,linkify:true,typographer:true}).use(texmath,{engine:mathEngine,delimiters:'dollars',katexOptions:{throwOnError:true,trust:false,strict:'error'}});
 const original=md.renderer.rules.link_open??((tokens,i,options,env,self)=>self.renderToken(tokens,i,options));
 md.renderer.rules.link_open=(tokens,i,options,env,self)=>{
@@ -40,9 +62,11 @@ md.core.ruler.push('chapter_anchors',state=>{
 });
 for(const [i,file] of files.entries()){
  mathCount=0;mathErrors=[];
- const source=readFileSync(join(root,file),'utf8'),body=md.render(source,{file});
+ const source=readFileSync(join(root,file),'utf8');
+ const expectedMath=auditMath(source,file);
+ const body=md.render(source,{file});
  if(mathErrors.length)throw Error('Invalid KaTeX in '+file+': '+mathErrors.join('; '));
- if(/\$\$/.test(source)&&!mathCount)throw Error('Display math did not render in '+file);
+ if(mathCount!==expectedMath)throw Error(file+': expected '+expectedMath+' equations, rendered '+mathCount);
  console.log(file+': '+mathCount+' rendered equations');
  if(/class=["'][^"']*katex-error/.test(body)||/<eq[^>]*>[^<]*ParseError/.test(body))throw Error('Invalid KaTeX in '+file);
  const nav=files.map(f=>'<a '+(f===file?'aria-current="page" ':'')+'href="'+url(f)+'">'+esc(title(f))+'</a>').join('');
