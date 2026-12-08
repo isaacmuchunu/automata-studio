@@ -85,7 +85,7 @@ This representation is called a lasso. The checker returns finite paths or lasso
 
 ## 6.5 Linear-time patterns
 
-The current LTL fragment supports universal G p, F p, GF p and FG p for propositional p. The first two reduce to AG and AF; GF p means that p occurs infinitely often on every path and reduces to AG AF p. FG p means that eventually p holds forever on every path. Its negation has a reachable cycle that revisits a state satisfying not-p.
+The original computation laboratory retains a compact LTL-pattern checker for universal G p, F p, GF p and FG p over propositional p. The v0.7 [full future-time LTL checker](linear-temporal-logic.md) supports nested formulas and [fairness](fairness-and-liveness.md). The first two reduce to AG and AF; GF p means that p occurs infinitely often on every path and reduces to AG AF p. FG p means that eventually p holds forever on every path. Its negation has a reachable cycle that revisits a state satisfying not-p.
 
 The implementation detects such a cycle using repeated reachability searches. It is not a complete LTL checker and does not implement arbitrary temporal nesting, fairness, Büchi translation or symbolic model checking.
 
@@ -95,4 +95,4 @@ Open **Formal verification**, edit the transition-system JSON and choose a CTL f
 
 **Exercise.** Add a transition from fault back to idle. Does AF grant now hold? Consider a path that always chooses the fault branch. What fairness assumption would be necessary to exclude it?
 
-[Verification engine](../src/engine/verification.js) · [Tests and independent oracle](../tests/computability.test.js) · [Verification plan](verification-plan.md). Model checking is exact for the supported finite model and semantics, within input bounds. Machine-checked implementation proofs and full LTL remain future work.
+[Verification engine](../src/engine/verification.js) · [Tests and independent oracle](../tests/computability.test.js) · [Verification plan](verification-plan.md). Model checking is exact for the supported finite model and semantics, within input bounds. Full future-time LTL and symbolic CTL are implemented in the new laboratory. [Lean abstract theorems](mechanized-correctness.md) are checked separately; full implementation correctness remains unproved.
