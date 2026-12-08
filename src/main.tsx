@@ -8,6 +8,7 @@ import {RegexWorkbench} from './RegexWorkbench';
 import {ContextWorkbench} from './ContextWorkbench';
 import {ComputationWorkbench} from './ComputationWorkbench';
 import {NeuralWorkbench} from './NeuralWorkbench';
+import {FormalMethodsWorkbench} from './FormalMethodsWorkbench';
 import type {NfaMachine} from './engine/nfa.js';
 import {usePlayback,PlaybackControls,InputTape} from './Playback';
 import './style.css';
@@ -77,7 +78,7 @@ function App({initialMachine=initial,onSwitch,onRegex,onContext,onCompute,onNeur
 // Keep both editors mounted while navigating. Only explicit conversion replaces
 // the DFA workspace; its existing machine is not silently overwritten.
 function Studio(){
- const [mode,setMode]=useState<'dfa'|'nfa'|'regex'|'context'|'compute'|'neural'>('dfa');
+ const [mode,setMode]=useState<'dfa'|'nfa'|'regex'|'context'|'compute'|'neural'|'formal'>('dfa');
  const [dfa,setDfa]=useState<Machine>(initial);
  const [revision,setRevision]=useState(0);
  const [nfa,setNfa]=useState<NfaMachine|undefined>(undefined);
@@ -91,6 +92,6 @@ function Studio(){
   if(!window.confirm('Replace the current NFA workspace? Export your existing NFA first if needed.'))return;
   setNfa(machine);setNfaRevision(v=>v+1);setMode('nfa');
  }
- return <><nav className="global-tools" aria-label="Research and documentation"><button onClick={()=>setMode('neural')}>Neural automata laboratory</button><a href="/manual/index.html" target="_blank" rel="noreferrer">Technical textbook</a></nav><div hidden={mode!=='dfa'}><App key={revision} visible={mode==='dfa'} onNeural={()=>setMode('neural')} initialMachine={dfa} onSwitch={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='nfa'}><NfaWorkbench visible={mode==='nfa'} onNeural={()=>setMode('neural')} key={nfaRevision} initialMachine={nfa} onSwitch={()=>setMode('dfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')} onConvert={openConverted}/></div><div hidden={mode!=='regex'}><RegexWorkbench visible={mode==='regex'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} openDfa={openConverted} openNfa={openNfa} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='context'}><ContextWorkbench visible={mode==='context'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='compute'}><ComputationWorkbench visible={mode==='compute'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')}/></div><div hidden={mode!=='neural'}><NeuralWorkbench onBack={()=>setMode('dfa')} openDfa={openConverted}/></div></>;
+ return <><nav className="global-tools" aria-label="Research and documentation"><button onClick={()=>setMode('formal')}>Formal methods laboratory</button><button onClick={()=>setMode('neural')}>Neural automata laboratory</button><a href="/manual/index.html" target="_blank" rel="noreferrer">Technical textbook</a></nav><div hidden={mode!=='dfa'}><App key={revision} visible={mode==='dfa'} onNeural={()=>setMode('neural')} initialMachine={dfa} onSwitch={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='nfa'}><NfaWorkbench visible={mode==='nfa'} onNeural={()=>setMode('neural')} key={nfaRevision} initialMachine={nfa} onSwitch={()=>setMode('dfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')} onConvert={openConverted}/></div><div hidden={mode!=='regex'}><RegexWorkbench visible={mode==='regex'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} openDfa={openConverted} openNfa={openNfa} onContext={()=>setMode('context')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='context'}><ContextWorkbench visible={mode==='context'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onCompute={()=>setMode('compute')}/></div><div hidden={mode!=='compute'}><ComputationWorkbench visible={mode==='compute'} onNeural={()=>setMode('neural')} onDfa={()=>setMode('dfa')} onNfa={()=>setMode('nfa')} onRegex={()=>setMode('regex')} onContext={()=>setMode('context')}/></div><div hidden={mode!=='neural'}><NeuralWorkbench onBack={()=>setMode('dfa')} openDfa={openConverted}/></div><div hidden={mode!=='formal'}><FormalMethodsWorkbench onBack={()=>setMode('dfa')} visible={mode==='formal'}/></div></>;
 }
 const root=document.getElementById('root');if(!root)throw Error('Missing application root');createRoot(root).render(<Studio/>);
