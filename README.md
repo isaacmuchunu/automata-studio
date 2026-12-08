@@ -2,7 +2,7 @@
 
 An open-source computational theory and formal languages laboratory.
 
-**Browser development preview v0.5.0** — React, TypeScript, JavaScript reference engines, SVG and Canvas.
+**Browser development preview v0.6.0** — React, TypeScript, JavaScript reference engines, SVG and Canvas.
 
 ## 1. Laboratories
 
@@ -14,6 +14,8 @@ An open-source computational theory and formal languages laboratory.
 | Turing machines | Sparse multi-tape interpreter, bounded nondeterministic search, loop detection, word enumeration | [04 · Turing machines](docs/turing-machines.md) |
 | Cellular automata | Elementary and Life-like rules, editable seeds, boundaries, recurrence and metrics | [05 · Cellular automata](docs/cellular-automata.md) |
 | Formal verification | CTL, reachability/deadlocks, selected universal LTL patterns, certificates | [06 · Formal verification](docs/formal-verification.md) |
+
+| Neural automata | L-star inference, differentiable stochastic models, held-out accuracy and exact extraction checks | [07 · Neural automata](docs/neural-automata.md) |
 
 ## 2. Run locally
 
@@ -32,9 +34,21 @@ npm run build
 npm run preview
 ```
 
+### Native and desktop development
+
+Install Rust and [Tauri platform prerequisites](https://v2.tauri.app/start/prerequisites/), then run:
+
+```sh
+npm run test:native
+npm run desktop:dev
+npm run desktop:build
+```
+
+For browser tests, build the application, install Playwright browsers and run npm run test:e2e. See [browser verification](docs/browser-testing.md).
+
 ## 3. Technical documentation
 
-The [documentation index](docs/README.md) is the main entry point for mathematical foundations, algorithms, correctness arguments, complexity, examples, implementation details and limitations.
+The [textbook](docs/README.md) introduces the theory progressively with KaTeX-compatible equations, worked examples, exercises, correctness arguments and source links. The application build generates an offline KaTeX HTML edition accessible through Technical textbook.
 
 - [System architecture](docs/architecture.md)
 - [Implementation roadmap and acceptance criteria](docs/roadmap.md)
@@ -44,7 +58,7 @@ The [documentation index](docs/README.md) is the main entry point for mathematic
 
 ## 4. Development status
 
-The current browser implementation is a reference laboratory, not a certified production release. Resource exhaustion is inconclusive, not rejection. CTL checking covers finite explicit models under documented semantics; LTL support is restricted to G/F/GF/FG with propositional operands. Full LTL, an encoded universal Turing machine, neural automata, browser end-to-end testing, Rust migration and Tauri desktop packaging are future work.
+The current browser implementation is a reference laboratory, not a certified production release. Resource exhaustion is inconclusive, not rejection. CTL checking covers finite explicit models under documented semantics; LTL support is restricted to G/F/GF/FG with propositional operands. Full LTL and an encoded universal Turing machine remain future work. The Rust migration covers DFA/NFA and cellular kernels only. Tauri hosting and Playwright tests are implemented; consult CI for verified builds and tests. Native runtime smoke tests, complete Rust parity and production release certification remain outstanding.
 
 ## 5. License
 
