@@ -1,0 +1,13 @@
+[package]
+name = "automata-studio-desktop"
+version = "0.6.0"
+edition = "2021"
+license = "MIT"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde_json = "1"
+automata-core = { path = "../crates/automata-core" }
