@@ -1,65 +1,90 @@
-# 04 · Turing machines and computability
+# 04 · Turing machines: the limits of mechanical computation
 
-[Documentation index](README.md) · Previous: [Context-free computation](context-free.md) · Next: [Cellular automata](cellular-automata.md)
+[Contents](README.md) · Previous: [Context-free computation](context-free.md) · Next: [Cellular automata](cellular-automata.md)
 
-## 1. Computational model
+## 4.1 From a stack to a tape
 
-A k-tape Turing machine has a finite control Q, input alphabet Σ, tape alphabet Γ containing Σ and a distinguished blank not in Σ, start state, accepting and rejecting sets, and a transition relation. A transition reads a k-symbol vector, writes a k-symbol vector, changes state and moves each head by −1, 0 or +1. Determinism requires at most one transition per (state, read-vector). The machine accepts by reaching an accepting state; an explicit rejecting state or missing transition is a rejecting halt. Halting states have no outgoing rules.
+A pushdown automaton can read and modify only the top of its stack. Imagine instead a machine with a pencil, an indefinitely extensible strip of paper, and the ability to move left or right. It can revisit information it has already written. This is the central idea of a Turing machine, introduced by Alan Turing to make the intuitive idea of effective computation mathematically precise.
 
-### 1.1 Configuration and tape encoding
+The machine is deliberately simple. Its power comes not from sophisticated instructions but from composing simple instructions with unbounded memory.
 
-A configuration consists of control state, head coordinates and k tape functions from integers to Γ. Only nonblank cells are stored, using maps keyed by signed integer coordinates. Initially the input tokens occupy tape 1 starting at zero, all other cells are blank, and every head is at zero. Writing blank deletes the sparse entry. Canonical configuration identity serializes state, head coordinates and sorted nonblank entries; metrics and history do not affect the future.
+## 4.2 Formal model
 
-### 1.2 Input schema
+The single-tape version can be described by
 
-```json
-{
-  "states": ["scan", "accept"],
-  "inputAlphabet": ["1"],
-  "tapeAlphabet": ["1", "_"],
-  "blank": "_",
-  "tapes": 1,
-  "start": "scan",
-  "accept": ["accept"],
-  "reject": [],
-  "deterministic": true,
-  "transitions": [
-    {"from":"scan","read":["1"],"to":"scan","write":["1"],"move":[1]},
-    {"from":"scan","read":["_"],"to":"accept","write":["1"],"move":[0]}
-  ]
-}
-```
+$$
+M=(Q,\Sigma,\Gamma,\delta,q_0,q_{\mathrm{acc}},q_{\mathrm{rej}}).
+$$
 
-Input is a JSON token array, e.g. ["1","1","1"]. The machine appends one unary digit. The workspace also includes a two-tape copy example and an exact loop example.
+Here $Q$ is the finite control, $\Sigma$ the input alphabet, $\Gamma$ the tape alphabet containing a distinguished blank, and $\delta$ the transition function. The simulator generalizes to $k$ tapes and permits a stationary move:
 
-## 2. Execution algorithms
+$$
+\delta:Q\times\Gamma^k\longrightarrow
+2^{Q\times\Gamma^k\times\{-1,0,1\}^k}.
+$$
 
-### 2.1 Configuration-space search
+For a deterministic machine there is at most one successor for every state and read vector. A nondeterministic machine may offer multiple choices. The implementation treats an absent transition as a rejecting halt; explicit accepting and rejecting states have no outgoing transitions.
 
-Compile transitions by the pair (state, read-vector). BFS starts with the initial configuration, checks halting states, computes successors and deduplicates by complete configuration identity. Parent pointers reconstruct a shortest accepting path in transition count among explored configurations. Sparse tape copies ensure branching cannot mutate its siblings. BFS gives a finite accepting witness if one is found within limits.
+### 4.2.1 Configurations
 
-### 2.2 Exact deterministic recurrence
+A complete configuration is
 
-If a deterministic computation repeats the identical configuration, its entire future repeats by determinism. This is sufficient evidence of nonhalting for that input. A repeated state alone, or the same local tape window, is not sufficient. A nondeterministic recurrence is only a redundant search configuration, since other branches may accept. If the entire reachable configuration graph is finite, fully explored and has no accepting state, the input is outside the recognized language even if some branches cycle.
+$$
+C=(q,(h_1,\ldots,h_k),(T_1,\ldots,T_k)).
+$$
 
-### 2.3 Bounded halting analysis
+Each head coordinate $h_i$ is an integer, and each tape function $T_i:\mathbb{Z}\to\Gamma$ is blank outside finitely many cells at any finite execution step. Instead of allocating an infinite array, the engine stores only nonblank cells in sparse maps. Writing blank removes an entry. The input occupies tape one starting at coordinate zero; all heads begin at zero.
 
-The halting problem is undecidable for arbitrary machines and inputs. The implementation does not attempt to decide it. Bounds cover transition depth, number of retained configurations, visited tape span/nonblank cells and displayed trace length. Pruned computations produce a limit outcome when no accepting witness is found. Exact deterministic recurrence produces loop; this is not a universal nonhalting detector.
+## 4.3 Worked example: unary increment
 
-### 2.4 Shortlex enumeration
+Unary notation represents three by 111. To add one, scan right until the first blank, replace it with 1, and halt.
 
-Enumerate input words in nondecreasing length and alphabet order, applying the bounded interpreter to each. Preserve accepted, rejected, loop and limit outcomes; do not infer nonmembership from exhaustion. This is bounded word enumeration, not an unbounded language enumerator.
+| Control | Read | Write | Move | Next |
+|---|---|---|---|---|
+| scan | 1 | 1 | +1 | scan |
+| scan | blank | 1 | 0 | accept |
 
-## 3. Complexity and measurements
+The machine consumes three scan transitions and one writing transition, leaving 1111. For an input of length n it executes $n+1$ transitions.
 
-For a computation of depth d, branching factor b, k tapes and maximum c stored cells, BFS may retain O(b^d) configurations. Each successor copies sparse tape maps and canonicalization sorts cell coordinates, with a worst-case O(c log c + k) per successor plus serialization costs. Memory scales with retained configurations and their tape contents. The implementation reports transitions in the returned witness and the sum of visited head spans across tapes. This span metric excludes unvisited preloaded input cells; it is not a universal definition of Turing-machine space complexity.
+Open the Turing laboratory and select **Unary increment**. The tape view moves with the head, while the full sparse tape is retained internally. The two-tape copy example shows how a simultaneous read/write vector can transfer binary tokens to a second tape.
 
-## 4. Workbench
+## 4.4 Search, halting and recurrence
 
-Open Computation lab → Turing machines. Edit the JSON, select an input and execution bound, execute, then inspect previous/next tape snapshots with head coordinates. Shortlex enumeration reports individual outcomes. The graphical tape shows a finite window around each head; the engine retains the complete sparse configuration.
+For nondeterminism, breadth-first search explores complete configurations and stores parent pointers. An accepting branch proves membership; BFS finds a shortest accepting path among explored configurations. Identical configurations have identical possible futures, so deduplication is valid.
 
-## 5. Verification and limitations
+Suppose a deterministic computation reaches the same full configuration twice:
 
-The [computability tests](../tests/computability.test.js) check unary increment, binary copying across two tapes, negative coordinates, deterministic recurrence, nondeterministic acceptance despite a cycle, invalid inputs and bounds. The interpreter is a programmable simulator, not an explicitly encoded universal Turing machine construction. Multitrack encoding, an independent universal-machine tape program, reversible execution and complexity benchmarking remain future work.
+$$
+C_i=C_j,\qquad i<j.
+$$
 
-[Implementation](../src/engine/turing.js) · [Type contract](../src/engine/turing.d.ts) · [UI](../src/ComputationWorkbench.tsx) · [Roadmap](roadmap.md)
+Because its transition rule is deterministic, all later configurations repeat with period $j-i$. This is sufficient evidence of nonhalting. It is not sufficient merely to see the same state or the same visible tape window. Nor does a recurrence of one nondeterministic branch establish that every branch fails.
+
+### 4.4.1 Why the halting problem is different
+
+Assume a program could decide whether every program halts on every input. One could construct a program that, on its own description, runs forever when the supposed decider predicts halting, and halts otherwise. Either prediction contradicts the program's behavior. This diagonal argument is why a general halting decider cannot exist.
+
+Automata Studio therefore distinguishes acceptance, rejection, exact deterministic recurrence and resource exhaustion. A computation that keeps moving right on a blank tape may never repeat a configuration, yet may also never halt. Reaching a step bound cannot settle its fate.
+
+## 4.5 Complexity and bounded enumeration
+
+With branching factor b and depth d, search can retain $O(b^d)$ configurations. If a configuration has at most c stored cells, its sparse-copy and canonicalization costs include $O(c\log c)$ coordinate sorting plus tape and head processing. These are structural bounds, not benchmark measurements.
+
+The reported space metric is the sum of visited head spans:
+
+$$
+S_{\mathrm{span}}=\sum_{i=1}^{k}
+(\max h_i-\min h_i+1).
+$$
+
+Unvisited preloaded cells do not count toward that metric. It is not the only convention for measuring Turing-machine space.
+
+The shortlex enumerator tests words in order of nondecreasing length and then alphabet order. Each run is bounded, and unknown outcomes are retained. This is not an unrestricted dovetailing enumerator or an explicitly encoded universal Turing machine.
+
+## 4.6 Exercises and engineering connections
+
+1. Modify unary increment to erase one digit when the input is nonempty.
+2. Compare a stationary loop with a machine that moves indefinitely to the right. Why can only the first be certified by exact recurrence?
+3. Design a two-tape machine that copies a word and then returns both heads to the beginning.
+
+The [interpreter](../src/engine/turing.js), [typed contract](../src/engine/turing.d.ts), [computability tests](../tests/computability.test.js) and [verification chapter](formal-verification.md) distinguish bounded simulation from exact finite-state model checking. An encoded universal machine and native TM port remain on the [roadmap](roadmap.md).
