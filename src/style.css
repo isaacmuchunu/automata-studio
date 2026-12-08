@@ -11,3 +11,6 @@
 
 /* Tape cells retain coordinate labels; canvas displays exact logical pixels. */
 .tape-scroll{overflow:auto;margin:8px 0 16px}.tape-row{display:flex;min-width:max-content;gap:3px}.tape-cell{width:48px;height:75px;border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font:13px monospace;background:var(--raised)}.tape-cell small{color:var(--muted);font-size:10px}.tape-cell b{font-size:16px;max-width:45px;overflow:hidden}.tape-cell span{font-size:9px;color:var(--accent)}.tape-head{border:2px solid var(--accent)}.ca-canvas{display:block;width:100%;height:auto;min-height:24px;image-rendering:pixelated;border:1px solid var(--line);margin:12px 0;max-height:650px;object-fit:fill}.certificate-edge{stroke:var(--accent);stroke-width:3}
+
+/* Global tools stay reachable at narrow viewport widths. */
+.global-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:7px 16px;background:#17232d;border-bottom:1px solid #344550;color:#e6edf1}.global-tools button{background:#202f3b;color:#e6edf1;border:1px solid #344550}.global-tools a{color:#b4e8df;font-size:12px;text-decoration:underline}.global-tools button:focus-visible,.global-tools a:focus-visible{outline:2px solid #4ccbb7}
