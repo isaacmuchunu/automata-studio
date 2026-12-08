@@ -1,0 +1,7 @@
+name = "automata-proofs"
+version = "0.7.0"
+defaultTargets = ["AutomataProofs"]
+
+[[lean_lib]]
+name = "AutomataProofs"
+srcDir = "proofs"
