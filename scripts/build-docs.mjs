@@ -8,7 +8,7 @@ import katex from 'katex';
 
 const root='docs',out='public/manual';
 mkdirSync(out,{recursive:true});
-const order=['README.md','introduction-to-automata.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','architecture.md','roadmap.md','verification-plan.md'];
+const order=['README.md','introduction-to-automata.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','linear-temporal-logic.md','fairness-and-liveness.md','symbolic-model-checking.md','sat-and-smt-solving.md','termination-analysis.md','mechanized-correctness.md','architecture.md','roadmap.md','verification-plan.md'];
 const actual=readdirSync(root).filter(name=>name.endsWith('.md'));
 const files=order.filter(name=>actual.includes(name));
 if(actual.some(name=>!files.includes(name)))throw Error('Add every Markdown chapter to the textbook order.');
@@ -17,7 +17,7 @@ const url=name=>name==='README.md'?'index.html':name.replace(/\.md$/,'.html');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // The repository viewer accepts a narrower macro set than standalone KaTeX.
 // Keep the book portable and compare source expressions with rendered output.
-const portableMacros=new Set('Gamma Leftrightarrow Rightarrow Sigma alpha beta bigcup bigl bigr bmod bullet cap cdots cup delta ell epsilon equiv exists exp forall frac gamma geq iff in ldots left lfloor log longrightarrow mathbb mathbf mathbin mathrm max mid min models mu ne neg nu omega oplus partial pmod qquad right rfloor sigma sim substack subseteq sum times to varepsilon varnothing varphi widehat'.split(' '));
+const portableMacros=new Set('Gamma Leftrightarrow Rightarrow Sigma alpha beta bigcup bigl bigr bmod bullet cap cdots cup delta ell epsilon equiv exists exp forall frac gamma geq iff in ldots left leq lfloor log longrightarrow mathbb mathbf mathbin mathrm max mid min models mu ne neg nu omega oplus partial pmod qquad right rfloor sigma sim substack subseteq sum times to varepsilon varnothing varphi widehat'.split(' '));
 function auditMath(source,file){
  // Fenced examples and inline code are literal, not mathematical prose.
  const prose=source.replace(/^(?:\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:\x60{3,}|~{3,})[ \t]*$/gm,'').replace(/\x60+([^\n]*?)\x60+/g,'');
