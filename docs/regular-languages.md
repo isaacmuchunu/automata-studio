@@ -1,90 +1,88 @@
-# Regular language laboratory — design and correctness notes
+# 02 · Regular languages: from expressions to machines
 
-[Documentation index](README.md) · Previous: [Finite automata](finite-automata.md) · Next: [Context-free computation](context-free.md) · [Architecture](architecture.md)
+[Contents](README.md) · Previous: [Finite automata](finite-automata.md) · Next: [Context-free computation](context-free.md)
 
-## Syntax and semantics
+## 2.1 A language is not a machine
 
-The alphabet consists of Unicode code points. The grammar (postfix binds tighter
-than concatenation, which binds tighter than union) is:
+The previous chapter showed how a graph can recognize a language. But sometimes an algebraic description is easier. The expression $(0\mid1)^*01$ says: choose any finite binary prefix, then append 01. It describes exactly the language of words ending in 01, regardless of which machine recognizes them.
 
-    union  ::= concat ("|" concat)*
-    concat ::= repeat+
-    repeat ::= atom ("*" | "+" | "?")*
-    atom   ::= literal | "ε" | "∅" | "(" union ")"
+Three basic operations suffice to build regular languages from finite alphabets:
 
-Backslash quotes the next code point. Whitespace is literal. Empty source,
-empty groups, and empty alternatives are syntax errors; write ε explicitly.
-An escaped ε is a literal, whereas unescaped ε denotes the empty word.
-Unescaped ∅ denotes the empty language. There are no backreferences,
-lookaround, character classes, anchors or JavaScript RegExp dependencies.
+$$
+A\cup B,\qquad AB=\{xy:x\in A,y\in B\},\qquad
+A^*=\bigcup_{k\geq0}A^k.
+$$
 
-For languages X and Y, concatenation is {xy : x ∈ X, y ∈ Y}; X* is the union
-of X^k over k ≥ 0; X+ = XX*; X? = X ∪ {ε}.
-The parser tracks code-point offsets and emits ordered n-ary AST nodes.
+The zero-fold concatenation is $A^0=\{\varepsilon\}$, which explains why Kleene star always includes the empty word. The empty language $\varnothing$ contains no words; it is not the same as $\{\varepsilon\}$.
 
-## Thompson compilation
+## 2.2 Reading an expression
 
-Inductive invariant: each fragment has an entry and an exit. A word labels
-a path from entry to exit iff it belongs to the fragment language, ignoring
-epsilon edges. Literal, epsilon and empty-language fragments establish the
-base cases. Concatenation links fragments serially; union creates epsilon
-branches; repetition introduces the necessary bypass and/or feedback edges.
-Only the final fragment exit is accepting.
+The formal expression dialect uses union, implicit concatenation, grouping and postfix repetition. A backslash quotes the next Unicode code point. Whitespace is literal. The special characters epsilon and empty-set denote their mathematical meanings unless escaped.
 
-For an AST of n nodes this implementation allocates exactly 2n states and
-O(n) edges; compilation itself is linear apart from diagnostic expression
-serialization and the final alphabet ordering. The editor caps allocation at
-100 states. The event log records cumulative graph sizes after each completed
-fragment and can replay the construction prefix.
+Postfix operators bind most tightly, followed by concatenation and then union. Thus a|bc* means either a or b followed by zero or more c characters, not (a|b)c*.
 
-## Determinization and minimization
+The grammar is:
 
-The initial DFA state is the epsilon closure of the NFA start. For any subset S
-and symbol a, delta_D(S,a) = closure(move(S,a)). A subset is accepting iff
-it intersects the NFA final set. Induction on input length proves that the
-active NFA set equals the reached DFA subset. BFS generates only reachable
-subsets; the empty subset is a rejecting sink. In the worst case 2^n subsets
-are reachable. The editor limits determinization to 100 states and emits no
-partial DFA on failure. Minimization uses partition refinement, not Hopcroft's
-algorithm, and removes unreachable states first.
+~~~ebnf
+union  ::= concat ("|" concat)*
+concat ::= repeat+
+repeat ::= atom ("*" | "+" | "?")*
+atom   ::= literal | "ε" | "∅" | "(" union ")"
+~~~
 
-## Language algebra
+A recursive descent parser turns the tokens into an abstract syntax tree (AST). The AST records the intended structure independently of the original parentheses. Empty alternatives and groups are rejected; use explicit epsilon. This is not PCRE: no backreferences, lookaround, anchors or character classes.
 
-The product state (p,q) stores the states reached by both operands on the same
-word. Its acceptance predicate is respectively OR, AND, left AND NOT right,
-or XOR. This gives union, intersection, difference and symmetric difference
-by induction on input length. The default universe is the union of operand
-alphabets. An explicit universe must contain all operand symbols.
-Missing native transitions lead to an implicit rejecting sink. Complement
-first completes the DFA over the selected universe, then flips acceptance.
-For operand sizes m and n, at most (m+1)(n+1) product states exist; the
-implementation explores reachable pairs and caps them at 100 in the UI.
+## 2.3 Thompson's construction
 
-## GNFA elimination
+Rather than invent a new NFA for every expression, construct a small graph for each AST node and combine these graphs. Every fragment has an entry and exit. The essential invariant is:
 
-Fresh source and sink states are introduced. Transition labels are expressions,
-parallel labels are unioned, and absent edges denote ∅. Eliminating k updates
-each surviving pair by R_ij ← R_ij | R_ik (R_kk)* R_kj.
-Invariant: R_ij represents paths from i to j whose internal vertices are
-among already-eliminated states. The update partitions paths according to
-whether they visit k. At termination the source-to-sink label denotes the
-original language. A sparse adjacency map and degree-product ordering reduce
-practical blowup, but expression growth can remain exponential.
+> A word belongs to the expression if and only if it labels a path from its fragment's entry to its exit, ignoring epsilon edges.
 
-The implementation bounds input states (32), expanded expression size per
-label (4,096 AST nodes), depth, and output parser length (2,048 code points).
-A bound breach is an inconclusive conversion, not a language decision.
+The literal fragment contains one labeled edge. Epsilon contains an epsilon edge, whereas the empty language has no connecting path. Concatenation links fragment exits to entries in series. Union places alternative fragments in parallel. A star adds a bypass for zero repetitions and a feedback path for another repetition.
 
-## Verification
+### Worked example: (a|b)c
 
-Tests include independent AST denotational evaluation over finite input
-offsets, comparison with Thompson simulation, syntax-error cases, exhaustive
-two-state complete binary DFA elimination, exhaustive Boolean product
-identities for all 4,096 ordered pairs of such DFAs, extended alphabets,
-epsilon cycles, and resource-limit behavior. Finite test sets are regression
-evidence, not a machine-checked proof of correctness. The invariants above
-provide the correctness arguments; no formal verification claim is made.
+First build the fragments for a and b. Add a common entry and exit, connecting the alternatives by epsilon edges. Then connect the common exit to the entry of the c fragment. Every path through the resulting machine consumes exactly ac or bc; no other path can reach the final exit.
 
-## Source and verification links
+An induction on the AST proves the fragment invariant. For $n$ AST nodes this implementation allocates exactly $2n$ states and $O(n)$ edges. Diagnostic serialization can add further work. Subset construction and minimization from [Chapter 1](finite-automata.md) turn this NFA into a compact DFA.
 
-[Regex engine](../src/engine/regex.js) · [Language algebra](../src/engine/language.js) · [Workbench](../src/RegexWorkbench.tsx) · [Regex tests](../tests/regex.test.js) · [Algebra tests](../tests/language.test.js) · [Verification plan](verification-plan.md) · [Roadmap](roadmap.md)
+## 2.4 Regular language algebra
+
+What if we want a word to satisfy two expressions simultaneously? Run the corresponding DFAs together. A state in the product records the pair of their current states:
+
+$$
+Q_P=Q_A\times Q_B,\qquad
+\delta_P((p,q),a)=(\delta_A(p,a),\delta_B(q,a)).
+$$
+
+For intersection, both component states must accept. Union requires either; difference requires the first but not the second; symmetric difference requires exactly one. Complement flips acceptance after completing a machine over the chosen universe $\Sigma^*$.
+
+### Worked example: intersection
+
+Let $A$ recognize words ending in 01 and $B$ words beginning with 1. The word 1101 lies in their intersection; 001 lies in A but not B; 111 lies in B but not A. A product machine tracks both facts without storing the word.
+
+The engine lifts different alphabets to their union using rejecting sinks. Explicit universes must contain all operand symbols. Reachable products have at most $(|Q_A|+1)(|Q_B|+1)$ states.
+
+## 2.5 From a machine back to an expression
+
+State elimination reverses the construction. Add a fresh start and final state, label edges with expressions, and let absent edges denote the empty language. Eliminating state k updates the label from i to j by
+
+$$
+R'_{ij}=R_{ij}\cup R_{ik}(R_{kk})^*R_{kj}.
+$$
+
+The first term describes paths avoiding k. The second describes paths entering k, looping there any finite number of times, and leaving. After every elimination, the labels describe paths whose internal states have already been eliminated. Once only the fresh start and final state remain, their connecting expression describes the original language.
+
+A sparse matrix and degree-product elimination heuristic reduce practical growth, but expressions can still grow exponentially. The editor limits elimination to 32 input states and 4,096 expanded AST nodes per expression; Thompson and subset construction each have a 100-state bound. A limit is an inconclusive conversion, not a changed language.
+
+## 2.6 Laboratory and exercises
+
+Enter (0|1)*01 in the regular expression laboratory, inspect the tokens and tree, step through Thompson fragments, and open the minimized DFA. Use the algebra panel to intersect it with 1(0|1)*. Eliminate the resulting DFA and compare the language of the generated expression with the original.
+
+**Exercise.** Explain why $(a^*)^*=a^*$ as languages. Then compare $a^*b^*$ with $(ab)^*$ by finding a shortest distinguishing word.
+
+## 2.7 Implementation and verification
+
+[Regex engine](../src/engine/regex.js) · [Language algebra](../src/engine/language.js) · [Regex tests](../tests/regex.test.js) · [Algebra tests](../tests/language.test.js) · [Verification plan](verification-plan.md).
+
+The tests compare Thompson construction with an independent denotational evaluator and check elimination and Boolean identities across small exhaustive DFA domains. These are regression evidence, not machine-checked proofs. The next chapter introduces languages for which finite memory is insufficient.
