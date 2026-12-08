@@ -1,0 +1,46 @@
+// Build an offline textbook from the canonical Markdown chapters. KaTeX
+// renders at build time; readers need neither JavaScript nor a CDN.
+import {mkdirSync,readdirSync,readFileSync,writeFileSync,copyFileSync,cpSync} from 'node:fs';
+import {join,posix} from 'node:path';
+import MarkdownIt from 'markdown-it';
+import texmath from 'markdown-it-texmath';
+import katex from 'katex';
+
+const root='docs',out='public/manual';
+mkdirSync(out,{recursive:true});
+const order=['README.md','finite-automata.md','regular-languages.md','context-free.md','turing-machines.md','cellular-automata.md','formal-verification.md','neural-automata.md','native-engine.md','desktop.md','browser-testing.md','architecture.md','roadmap.md','verification-plan.md'];
+const files=order.filter(name=>readdirSync(root).includes(name));
+const title=name=>readFileSync(join(root,name),'utf8').split('\n').find(x=>x.startsWith('# '))?.slice(2)??name;
+const url=name=>name==='README.md'?'index.html':name.replace(/\.md$/,'.html');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const md=new MarkdownIt({html:false,linkify:true,typographer:true}).use(texmath,{engine:katex,delimiters:'dollars',katexOptions:{throwOnError:true,trust:false,strict:'error'}});
+const original=md.renderer.rules.link_open??((tokens,i,options,env,self)=>self.renderToken(tokens,i,options));
+md.renderer.rules.link_open=(tokens,i,options,env,self)=>{
+ const a=tokens[i],href=a.attrGet('href')??'';
+ if(href.startsWith('../'))a.attrSet('href','https://github.com/isaacmuchunu/automata-studio/blob/main/'+posix.normalize(href.slice(3)));
+ else if(!/^(?:[a-z]+:|#|\/)/i.test(href)){
+  const [path,fragment]=href.split('#');if(path.endsWith('.md')){
+   if(!files.includes(path))throw Error('Unknown local chapter '+path+' in '+env.file);
+   a.attrSet('href',url(path)+(fragment?'#'+fragment:''));
+  }
+ }
+ return original(tokens,i,options,env,self);
+};
+md.core.ruler.push('chapter_anchors',state=>{
+ const seen=new Map();for(let i=0;i<state.tokens.length;i++)if(state.tokens[i].type==='heading_open'){
+  const raw=state.tokens[i+1]?.content??'section',base=raw.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu,'').trim().replace(/\s+/g,'-')||'section';
+  const n=seen.get(base)??0;seen.set(base,n+1);state.tokens[i].attrSet('id',n?base+'-'+n:base);
+ }
+});
+for(const [i,file] of files.entries()){
+ const source=readFileSync(join(root,file),'utf8'),body=md.render(source,{file});
+ if(/class=["'][^"']*katex-error/.test(body)||/<eq[^>]*>[^<]*ParseError/.test(body))throw Error('Invalid KaTeX in '+file);
+ const nav=files.map(f=>'<a '+(f===file?'aria-current="page" ':'')+'href="'+url(f)+'">'+esc(title(f))+'</a>').join('');
+ const prev=i>0?'<a href="'+url(files[i-1])+'">← '+esc(title(files[i-1]))+'</a>':'';
+ const next=i+1<files.length?'<a href="'+url(files[i+1])+'">'+esc(title(files[i+1]))+' →</a>':'';
+ writeFileSync(join(out,url(file)),'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(title(file))+' | Automata Studio</title><link rel="stylesheet" href="katex.min.css"><link rel="stylesheet" href="book.css"></head><body><a class="skip" href="#chapter">Skip navigation</a><header><a href="index.html">Automata Studio · Textbook</a><a href="../index.html">Open laboratory</a></header><div class="layout"><nav aria-label="Chapters">'+nav+'</nav><main id="chapter"><article>'+body+'</article><footer>'+prev+next+'</footer></main></div></body></html>');
+}
+copyFileSync('node_modules/katex/dist/katex.min.css',join(out,'katex.min.css'));
+cpSync('node_modules/katex/dist/fonts',join(out,'fonts'),{recursive:true});
+copyFileSync('assets/book.css',join(out,'book.css'));
+console.log('Rendered '+files.length+' Markdown chapters with local KaTeX assets.');
