@@ -58,6 +58,6 @@ Try the default unsatisfiable example, then remove one required clause. Inspect 
 
 **Exercise.** Encode the scheduling constraints that task B starts at least three units after A and that C starts at most five units after B. Add a constraint that makes the set infeasible.
 
-Finite-domain predicate logic, a general SMT backend, SAT-based bounded model checking, clause learning and UNSAT proof certificates are further development directions, not features of this release.
+General first-order reasoning beyond the [finite-domain evaluator](mathematical-logic.md), a general SMT backend, SAT-based bounded model checking, clause learning and UNSAT proof certificates are further development directions, not features of this release.
 
 [Boolean solver](../src/engine/reasoning.js) · [Difference solver](../src/engine/theory.js) · [Theory tests](../tests/theory.test.js).
