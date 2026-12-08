@@ -8,6 +8,12 @@ What can a machine compute, how much memory does it need, and how can we know th
 
 You do not need prior expertise in formal languages to begin. Each chapter introduces a computational problem, explains the intuition, develops mathematical notation, works through examples and connects the result to an executable laboratory. Experienced readers can move directly to algorithms, invariants, complexity and implementation links. The chapters form a sequence, but can also serve as a reference.
 
+## Start here · Foundations (no prior automata knowledge required)
+
+[**Chapter 00 — Introduction to automata theory**](introduction-to-automata.md) is a six-lesson introductory course. Begin with everyday state machines and progress through alphabets, strings, languages, state diagrams, transition tables, mathematical notation, first DFA designs and the broader theory of computation. Each lesson includes worked examples or checkpoints; a review section provides exercises and answers.
+
+Read Chapter 00 before Chapter 1 if this is your first encounter with automata. Experienced readers can use it as a notation and terminology refresher.
+
 ## Part I · Languages and memory
 
 | Chapter | Guiding question |
