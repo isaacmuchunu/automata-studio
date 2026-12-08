@@ -58,3 +58,21 @@ test('textbook pages render actual KaTeX markup and internal navigation',async({
  await expect(page.locator('.katex').first()).toBeVisible();
  await expect(page.locator('.katex-error')).toHaveCount(0);
 });
+
+// Playback must move through actual engine frames and stop on manual seeking.
+test('DFA animation exposes current state, edge and input position',async({page})=>{
+ await page.goto('/');const app=current(page);
+ await app.getByLabel('Input string').fill('1010');
+ await app.getByRole('button',{name:'Run',exact:true}).click();
+ await expect(app.locator('.state.current')).toHaveAttribute('aria-label','Select state q0');
+ await app.getByRole('button',{name:'DFA pause',exact:true}).click();
+ await app.getByRole('button',{name:'DFA first frame',exact:true}).click();
+ await app.getByRole('button',{name:'DFA next frame',exact:true}).click();
+ await expect(app.locator('.state.current')).toHaveAttribute('aria-label','Select state q1');
+ await expect(app.locator('.live-edge')).toHaveCount(1);
+ await expect(app.getByLabel('Input tape')).toContainText('1 / 4 consumed');
+ await app.getByRole('button',{name:'DFA play',exact:true}).click();
+ await expect(app.locator('.status')).toHaveText('accepted');
+ await app.getByRole('button',{name:'Reset',exact:true}).click();
+ await expect(app.locator('.state.current')).toHaveCount(0);
+});
