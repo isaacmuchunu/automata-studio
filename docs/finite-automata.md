@@ -1,42 +1,98 @@
-# 01 · Finite automata
+# 01 · Finite automata: computation with finite memory
 
-[Documentation index](README.md) · [Architecture](architecture.md) · Next: [Regular languages](regular-languages.md)
+[Contents](README.md) · Next: [Regular languages](regular-languages.md)
 
-## 1. Mathematical model
+## 1.1 Why state matters
 
-A complete DFA is a tuple (Q, Σ, δ, q₀, F), with finite state and symbol sets and a total function δ: Q × Σ → Q. An NFA replaces the function by a relation with potentially many targets; ε-NFA additionally permits transitions consuming no input. Acceptance is existential over NFA paths. The engine uses single Unicode code points as symbols and null for an epsilon edge, distinct from the literal character ε.
+Imagine reading a binary number one digit at a time and deciding whether it contains an even number of ones. You do not need to remember the entire number. You only need to remember whether the count so far is even or odd. This small observation is the essence of a finite automaton: a machine that compresses the relevant history into a finite state.
 
-## 2. Algorithms and invariants
+A **language** is a set of words over an alphabet. If the alphabet is $\Sigma=\{0,1\}$, then $\Sigma^*$ contains every finite binary word, including the empty word $\varepsilon$. The parity language is a subset of this universe:
 
-### 2.1 Validation and simulation
+$$
+L=\{w\in\{0,1\}^* : |w|_1\equiv 0\pmod 2\}.
+$$
 
-Validation checks state references, symbol membership, duplicate edges and DFA totality. DFA simulation records the initial state and one transition per input symbol. A symbol outside the alphabet returns invalid-input rather than rejection. NFA simulation maintains the complete set of states reachable after each consumed prefix.
+Here $|w|_1$ counts occurrences of the symbol 1. This notation describes the language; a finite automaton gives a computational procedure for recognizing it.
 
-### 2.2 Epsilon closure and subset construction
+## 1.2 The deterministic finite automaton
 
-Closure is graph reachability along epsilon edges, using a visited set to terminate on cycles. At input position i, the active set equals all states reachable by a path labelled by the first i symbols, ignoring epsilon edges. Moving on a symbol and closing again preserves this invariant.
+A DFA is a five-tuple
 
-The equivalent DFA starts at closure({q₀}); each state represents a canonical sorted subset. BFS constructs only reachable subsets; the empty subset is a rejecting sink. A subset accepts when it intersects F. Worst-case state count is 2^|Q|. The UI caps conversion at 100 states and returns no partial result on exhaustion.
+$$
+M=(Q,\Sigma,\delta,q_0,F),\qquad
+\delta:Q\times\Sigma\to Q.
+$$
 
-### 2.3 Minimization
+The finite set $Q$ contains the possible memory states, $\Sigma$ the input symbols, $\delta$ the total transition function, $q_0$ the initial state, and $F\subseteq Q$ the accepting states. Totality means that every state-symbol pair has exactly one destination.
 
-Remove unreachable states, initialize accepting and rejecting partitions, and repeatedly split blocks according to successor-block signatures. Equivalent states remain together; a stable partition is a right congruence respecting acceptance. The reachable quotient is minimal. This is iterative partition refinement, not an optimized Hopcroft implementation.
+For parity, take $Q=\{E,O\}$, start at $E$, and accept only at $E$.
 
-### 2.4 Equivalence and counterexamples
+| State | Read 0 | Read 1 |
+|---|---|---|
+| E | E | O |
+| O | O | E |
 
-Explore the product automaton by BFS, using a rejecting sink for symbols absent from an operand alphabet. A pair with different acceptance is a distinguishing configuration. Parent pointers reconstruct a shortest distinguishing word in symbol count. Exhaustion without a mismatch proves language equivalence for these finite models.
+### Worked example: reading 1011
 
-## 3. Workbench usage
+Starting from E, the successive states are E, O, O, E, O. The final state is O, so the word is rejected. The machine has remembered exactly the information it needed, not the four input symbols.
 
-The DFA and NFA workbenches support graph editing, initial/accepting states, transition tables, simulation traces, undo/redo, zoom and versioned JSON import/export. The NFA lab exposes epsilon closure and subset mappings and transfers an equivalent machine to the DFA editor after confirmation.
+We extend the transition function to words recursively:
 
-## 4. Validation and limitations
+$$
+\widehat\delta(q,\varepsilon)=q,\qquad
+\widehat\delta(q,wa)=\delta(\widehat\delta(q,w),a).
+$$
 
-The [DFA tests](../tests/dfa.test.js) enumerate all 64 complete two-state binary DFAs, while the [NFA tests](../tests/nfa.test.js) enumerate 1,024 two-state epsilon-NFAs over one symbol. Finite regression tests do not replace the correctness arguments above. The engine is JavaScript with typed TypeScript contracts. Browser end-to-end testing and the Rust migration remain on the [roadmap](roadmap.md).
+The recognized language is $L(M)=\{w:\widehat\delta(q_0,w)\in F\}$. The simulator records this entire state sequence. A symbol outside the declared alphabet is reported as invalid input rather than being confused with rejection.
 
-## 5. Source map
+## 1.3 Nondeterminism and epsilon
 
-- [DFA engine](../src/engine/dfa.js) and [contract](../src/engine/dfa.d.ts)
-- [NFA engine](../src/engine/nfa.js) and [contract](../src/engine/nfa.d.ts)
-- [DFA workspace](../src/main.tsx), [NFA workspace](../src/NfaWorkbench.tsx)
-- [Regular language algebra and regex conversion](regular-languages.md)
+Suppose we want to recognize binary words ending in 01. A nondeterministic machine can stay in a scanning state and simultaneously guess that a particular 0 is the beginning of the final two-character suffix. A branch that guesses incorrectly dies; the word is accepted if at least one branch succeeds.
+
+An NFA replaces the deterministic function by a set-valued relation,
+
+$$
+\delta:Q\times(\Sigma\cup\{\varepsilon\})\to 2^Q.
+$$
+
+An epsilon edge changes state without consuming a symbol. Define $\operatorname{cl}(S)$ to be every state reachable from $S$ along zero or more epsilon edges. The implementation uses a visited set, so even a cycle of epsilon transitions terminates.
+
+For an input $a_1\cdots a_n$, the active sets evolve as
+
+$$
+S_0=\operatorname{cl}(\{q_0\}),\qquad
+S_{i+1}=\operatorname{cl}\left(\bigcup_{q\in S_i}\delta(q,a_{i+1})\right).
+$$
+
+An induction on the consumed prefix shows that $S_i$ contains exactly the states reachable after that prefix. The acceptance test is $S_n\cap F\ne\varnothing$.
+
+## 1.4 Determinization: turning alternatives into states
+
+A deterministic machine can simulate the entire set of active NFA states. Its new states are subsets of $Q$. Its initial state is $S_0$ above, and the next-state function is the same closure-and-move operation. The empty subset is a rejecting sink.
+
+A machine with $n$ original states has at most $2^n$ subsets. This does not mean every subset is reachable: breadth-first construction visits only those reachable from the initial subset. Automata Studio caps conversion at 100 states in the editor. Exceeding the cap is a resource outcome, not evidence of rejection.
+
+## 1.5 Minimization and distinguishability
+
+Two states are indistinguishable if every continuation is accepted from both or rejected from both. Formally,
+
+$$
+p\sim q\iff
+\forall w\in\Sigma^*,\
+[\widehat\delta(p,w)\in F]\Leftrightarrow
+[\widehat\delta(q,w)\in F].
+$$
+
+The reference implementation first removes unreachable states, then partitions the remaining states into accepting and rejecting blocks. It repeatedly splits a block when two members lead to different successor blocks under some symbol. Once no block splits, the quotient is stable under transitions and respects acceptance. This is the minimal reachable DFA.
+
+The algorithm is iterative partition refinement, not Hopcroft's faster refinement algorithm. For comparison of two machines, a breadth-first search through their product finds a pair whose acceptance differs, yielding a shortest distinguishing word. Absence of such a reachable pair proves equivalence. Symbols missing from an operand alphabet lead to an implicit rejecting sink.
+
+## 1.6 Try it yourself
+
+Open the DFA laboratory, set up the parity machine and run the words 11, 1011 and the empty word. Then add an unreachable state, minimize and compare against your original machine. In the NFA laboratory, explore epsilon closure and subset construction.
+
+**Exercise.** Design a machine accepting binary words divisible by three. Hint: the state can represent the remainder modulo three, updated by $r'=(2r+a)\bmod 3$.
+
+## 1.7 Implementation and further reading
+
+The [DFA engine](../src/engine/dfa.js), [NFA engine](../src/engine/nfa.js) and [tests](../tests/dfa.test.js) implement these constructions; the [NFA tests](../tests/nfa.test.js) enumerate small epsilon-NFAs. Unicode code points are atomic input symbols, and null denotes an epsilon edge. The [native chapter](native-engine.md) explains the Rust port. The next chapter asks how to describe regular languages without drawing a graph first.
