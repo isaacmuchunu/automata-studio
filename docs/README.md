@@ -39,6 +39,17 @@ Read Chapter 00 before Chapter 1 if this is your first encounter with automata. 
 | [09 · Desktop integration](desktop.md) | How do we expose native computation without unnecessary privileges? |
 | [10 · Browser testing](browser-testing.md) | How do we test real user workflows? |
 
+## Part IV · Formal methods and automated reasoning
+
+| Chapter | Guiding question |
+|---|---|
+| [11 · Infinite words and LTL](linear-temporal-logic.md) | How do we verify arbitrary future-time temporal formulas? |
+| [12 · Fairness and liveness](fairness-and-liveness.md) | Which infinite executions should be considered? |
+| [13 · Symbolic model checking](symbolic-model-checking.md) | How can Boolean diagrams represent sets of states? |
+| [14 · SAT and SMT](sat-and-smt-solving.md) | How do solvers reason about Boolean and arithmetic constraints? |
+| [15 · Termination certificates](termination-analysis.md) | How can a particular termination or nontermination claim be justified? |
+| [16 · Mechanized correctness](mechanized-correctness.md) | How does a proof assistant check a mathematical argument? |
+
 ## Reading the mathematics
 
 The alphabet of a language is usually denoted by $\Sigma$. The expression $\Sigma^*$ means all finite words over that alphabet. For example, the number of binary words of length exactly n is
@@ -61,4 +72,4 @@ The application replays actual computed traces: DFA and NFA graph transitions, T
 
 Build the textbook with the application using npm run build, then open Technical textbook in the navigation. To read it during development, npm run dev builds the manual before starting the server. The Markdown files remain the canonical source.
 
-The terms *implemented*, *tested* and *proved* are not interchangeable. Regression evidence covers tested domains; correctness arguments rely on stated assumptions; machine-checked proofs would require a separate formalization. Resource limits are not negative membership proofs. The current application is a development preview, with outstanding work documented in the roadmap.
+The terms *implemented*, *tested* and *proved* are not interchangeable. Regression evidence covers tested domains; correctness arguments rely on stated assumptions; machine-checked abstract theorems are now available in the Lean workspace, but concrete implementation refinement remains an open obligation. Resource limits are not negative membership proofs. The current application is a development preview, with outstanding work documented in the roadmap.
