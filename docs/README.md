@@ -1,36 +1,55 @@
-# Automata Studio — Technical Documentation
+# Automata Studio — A textbook of formal computation
 
-[Project home](../README.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Verification and reproducibility](verification-plan.md)
+[Project home](../README.md) · [Architecture](architecture.md) · [Roadmap](roadmap.md) · [Verification plan](verification-plan.md)
 
-This manual is the canonical technical record of the project. It separates mathematical definitions, implementation choices, correctness arguments, validation evidence and outstanding work. Read the chapters in order or navigate directly to a laboratory.
+## Preface
 
-## 1. Foundations and language recognition
+What can a machine compute, how much memory does it need, and how can we know that it behaves correctly? These questions connect automata theory, programming languages, discrete dynamics, formal methods and machine learning. This book follows that connection from simple finite-state machines through general computation and learning.
 
-| Chapter | Subject | Implementation |
-|---|---|---|
-| [01 · Finite automata](finite-automata.md) | DFA, NFA, ε-closure, subset construction, minimization, equivalence | [DFA](../src/engine/dfa.js), [NFA](../src/engine/nfa.js) |
-| [02 · Regular languages](regular-languages.md) | Regex grammar, Thompson construction, product algebra, GNFA | [Regex](../src/engine/regex.js), [Language](../src/engine/language.js) |
-| [03 · Context-free computation](context-free.md) | CFG, CNF/GNF, NPDA, Earley/CYK and LL/LR parsers | [CFG](../src/engine/cfg.js), [PDA](../src/engine/pda.js), [Parsing](../src/engine/parsing.js) |
+You do not need prior expertise in formal languages to begin. Each chapter introduces a computational problem, explains the intuition, develops mathematical notation, works through examples and connects the result to an executable laboratory. Experienced readers can move directly to algorithms, invariants, complexity and implementation links. The chapters form a sequence, but can also serve as a reference.
 
-## 2. General computation and verification
+## Part I · Languages and memory
 
-| Chapter | Subject | Implementation |
-|---|---|---|
-| [04 · Turing machines](turing-machines.md) | Sparse multi-tape interpreter, nondeterminism, bounded enumeration | [Engine](../src/engine/turing.js) |
-| [05 · Cellular automata](cellular-automata.md) | Elementary rules, Life-like dynamics, finite recurrence, measurements | [Engine](../src/engine/cellular.js) |
-| [06 · Formal verification](formal-verification.md) | Kripke structures, CTL, temporal patterns, witnesses and deadlocks | [Engine](../src/engine/verification.js) |
+| Chapter | Guiding question |
+|---|---|
+| [01 · Finite automata](finite-automata.md) | What can finite memory recognize? |
+| [02 · Regular languages](regular-languages.md) | How do algebraic expressions become machines? |
+| [03 · Context-free computation](context-free.md) | How do stacks and grammars express recursion? |
 
-## 3. Engineering and research
+## Part II · Computation and verification
 
-- [System architecture and interfaces](architecture.md)
+| Chapter | Guiding question |
+|---|---|
+| [04 · Turing machines](turing-machines.md) | What is general computation, and what cannot be decided? |
+| [05 · Cellular automata](cellular-automata.md) | How does complex behavior emerge from local rules? |
+| [06 · Formal verification](formal-verification.md) | Can we reason about every possible behavior of a finite system? |
+| [07 · Neural automata](neural-automata.md) | Can a machine learn a language rather than being given one? |
+
+## Part III · Engineering a computational laboratory
+
+| Chapter | Guiding question |
+|---|---|
+| [08 · Native engine](native-engine.md) | How can we validate a second implementation of the same mathematics? |
+| [09 · Desktop integration](desktop.md) | How do we expose native computation without unnecessary privileges? |
+| [10 · Browser testing](browser-testing.md) | How do we test real user workflows? |
+
+## Reading the mathematics
+
+The alphabet of a language is usually denoted by $\Sigma$. The expression $\Sigma^*$ means all finite words over that alphabet. For example, the number of binary words of length exactly n is
+
+$$
+|\{0,1\}^n|=2^n.
+$$
+
+This simple exponential will reappear in subset construction, search and learning. Equations use standard LaTeX delimiters. GitHub renders mathematical Markdown; the built textbook renders the same source using KaTeX with bundled fonts, so it works offline.
+
+## Companion reference
+
+- [System architecture](architecture.md)
 - [Implementation roadmap and acceptance criteria](roadmap.md)
-- [Testing strategy, reproducibility and known limitations](verification-plan.md)
-- [Repository engineering and documentation rules](../AGENTS.md)
+- [Verification strategy and reproducibility](verification-plan.md)
+- [Repository engineering instructions](../AGENTS.md)
 
-## 4. Reading conventions
+Build the textbook with the application using npm run build, then open Technical textbook in the navigation. To read it during development, npm run dev builds the manual before starting the server. The Markdown files remain the canonical source.
 
-Each chapter specifies its computational model, input contract, algorithm, invariant or correctness argument, complexity, examples, validation and limitations. The term *tested* means executable regression evidence, not a formally verified implementation. A limit outcome is distinct from rejection or property violation. Version numbers identify development previews, not certified production releases.
-
-## 5. Related models
-
-Finite automata recognize regular languages. Context-free grammars and pushdown automata describe a strictly larger language class. Turing machines provide a general computation model. Cellular automata implement local, synchronous dynamics and can exhibit computation. Finite-state model checking decides temporal properties of an explicit finite transition system; it does not solve the unrestricted halting problem. These models share an emphasis on explicit state, transitions and mathematical semantics but have different decidability and complexity boundaries.
+The terms *implemented*, *tested* and *proved* are not interchangeable. Regression evidence covers tested domains; correctness arguments rely on stated assumptions; machine-checked proofs would require a separate formalization. Resource limits are not negative membership proofs. The current application is a development preview, with outstanding work documented in the roadmap.
